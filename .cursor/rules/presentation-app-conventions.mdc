@@ -5,8 +5,28 @@ alwaysApply: true
 
 # Presentation App Conventions
 
+## App Overview
+
+This is an Expo Router app used as a tablet-oriented presentation deck for a React Native news talk. Each slide is a route in `src/app`, and slide order is controlled by `slideRoutes` in `src/presentation/slides.ts` instead of numbered filenames so slides can be reordered easily.
+
+The root layout uses the custom stack in `src/navigation/presentation-stack.tsx` for `react-native-screen-transitions`. Do not put non-route helpers in `src/app`; Expo Router treats files there as routes. The index route redirects to the first route in `slideRoutes`.
+
+Slide navigation is handled by `SlideFrame` in `src/components/presentation/slide-frame.tsx`: pressing the right half advances, pressing the left half goes back, swiping right-to-left advances, and swiping left-to-right goes back.
+
+## Slide Components
+
+- Wrap ordinary informational slides in `SlideFrame`.
+- Set `eyebrow`, `title`, and optional `subtitle` on `SlideFrame` for the shared presentation header and typography.
+- Use `align="center"` for title/opening slides and the default start alignment for content slides.
+- Use `SlideKicker` for small uppercase section labels inside slides.
+- Use shared UI components from `src/components/ui` and shared presentation components from `src/components/presentation` before adding slide-specific markup.
+- Add new slide routes as slug-named files in `src/app`, then add the slug to `slideRoutes` in the desired order.
+
+## Design And Code Rules
+
 - Use `scheduleOnRN` from `react-native-worklets` for worklet-to-JS/RN scheduling. Do not use deprecated `runOnUI`.
 - Use Uniwind `className` utilities for styling. Do not add `StyleSheet` styles for presentation UI.
+- Avoid redundant wrapper `<View>` elements. Only nest views when needed for layout, styling, touch handling, or component boundaries.
 - Avoid heavy translucency. Text must never be translucent. Slide surfaces should generally use solid backgrounds; for example, `bg-panel` is preferred over translucent panel backgrounds.
 - Keep the visual design simple, elegant, fresh, and interesting. Avoid adding more boxes/cards unless they are necessary; the current slide frame is already near the upper limit for boxed UI.
 - Informational slide content should use common, general-purpose slide components so the deck stays cohesive.
