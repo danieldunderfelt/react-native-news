@@ -1,13 +1,13 @@
-import { router, usePathname } from 'expo-router'
-import type { PropsWithChildren, ReactNode } from 'react'
-import { Pressable, Text, useWindowDimensions, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import { runOnJS } from 'react-native-reanimated'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { withUniwind } from 'uniwind'
+import { router, usePathname } from 'expo-router';
+import type { PropsWithChildren, ReactNode } from 'react';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { withUniwind } from 'uniwind';
 
-import { cn } from '@/lib/utils'
-import { slideRoutes } from '@/presentation/slides'
+import { cn } from '@/lib/utils';
+import { slideRoutes } from '@/presentation/slides';
+import { scheduleOnRN } from 'react-native-worklets';
 
 const StyledSafeAreaView = withUniwind(SafeAreaView)
 
@@ -52,11 +52,11 @@ export function SlideFrame({
     .failOffsetY([-24, 24])
     .onEnd((event) => {
       if (event.translationX < -70) {
-        runOnJS(goNext)()
+        scheduleOnRN(() => goNext())
       }
 
       if (event.translationX > 70) {
-        runOnJS(goPrev)()
+        scheduleOnRN(() => goPrev())
       }
     })
 
@@ -90,7 +90,7 @@ export function SlideFrame({
 
             <View
               className={cn(
-                'flex-1 rounded-[36px] border border-border-subtle bg-panel/95 p-14 shadow-2xl',
+                'flex-1 rounded-[36px] border border-border-subtle bg-panel p-14 shadow-2xl',
                 align === 'center' && 'items-center justify-center',
               )}>
               {title ? (

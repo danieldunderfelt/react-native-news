@@ -1,0 +1,13 @@
+---
+description: Project conventions for the React Native News presentation app
+alwaysApply: true
+---
+
+# Presentation App Conventions
+
+- Use `scheduleOnRN` from `react-native-worklets` for worklet-to-JS/RN scheduling. Do not use deprecated `runOnUI`.
+- Use Uniwind `className` utilities for styling. Do not add `StyleSheet` styles for presentation UI.
+- Avoid heavy translucency. Text must never be translucent. Slide surfaces should generally use solid backgrounds; for example, `bg-panel` is preferred over translucent panel backgrounds.
+- Keep the visual design simple, elegant, fresh, and interesting. Avoid adding more boxes/cards unless they are necessary; the current slide frame is already near the upper limit for boxed UI.
+- Informational slide content should use common, general-purpose slide components so the deck stays cohesive.
+- One-off implementations are acceptable for slides that demo a specific library, API, interaction, animation, or technique. Presentation components that convey ordinary slide information should remain shared and uniform.
