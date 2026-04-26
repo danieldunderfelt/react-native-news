@@ -7,7 +7,7 @@ import { withUniwind } from 'uniwind'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { cn } from '@/lib/utils'
-import { slideRoutes } from '@/presentation/slides'
+import { getPresentation } from '@/presentation/slides'
 
 const StyledSafeAreaView = withUniwind(SafeAreaView)
 const StyledScrollView = withUniwind(ScrollView)
@@ -27,15 +27,17 @@ export function SlideFrame({
   children,
 }: SlideFrameProps) {
   const pathname = usePathname()
-  const currentRoute = pathname.replace('/', '')
+  const [presentationSlug, currentRoute] = pathname.replace(/^\//, '').split('/')
+  const presentation = getPresentation(presentationSlug)
+  const slideRoutes = presentation?.slides ?? []
   const currentIndex = slideRoutes.findIndex((route) => route === currentRoute)
   const displayIndex = currentIndex + 1
 
   function goTo(index: number) {
     const nextRoute = slideRoutes[index]
 
-    if (nextRoute) {
-      router.replace(`/${nextRoute}`)
+    if (presentation && nextRoute) {
+      router.replace(`/${presentation.slug}/${nextRoute}` as const)
     }
   }
 

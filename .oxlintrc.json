@@ -15,7 +15,14 @@
     "typeAware": true,
     "maxWarnings": 0
   },
-  "ignorePatterns": [".expo/**", "dist/**", "build/**", "coverage/**", "node_modules/**"],
+  "ignorePatterns": [
+    ".agents/**",
+    ".expo/**",
+    "dist/**",
+    "build/**",
+    "coverage/**",
+    "node_modules/**"
+  ],
   "settings": {
     "react": {
       "version": "19.2.0"

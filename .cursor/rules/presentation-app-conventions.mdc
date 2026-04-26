@@ -7,11 +7,11 @@ alwaysApply: true
 
 ## App Overview
 
-This is an Expo Router app used as a tablet-oriented presentation deck for a React Native news talk. Each slide is a route in `src/app`, and slide order is controlled by `slideRoutes` in `src/presentation/slides.ts` instead of numbered filenames so slides can be reordered easily.
+This is an Expo Router app used as a tablet-oriented presentation deck for recurring React Native news talks. Each monthly edition is its own route collection, e.g. `src/app/april-2026`, and each slide is a slug-named route inside that edition folder. Edition metadata and slide order live in `src/presentation/slides.ts` instead of numbered filenames so slides can be reordered easily.
 
-The root layout uses the custom stack in `src/navigation/presentation-stack.tsx` for `react-native-screen-transitions`. Do not put non-route helpers in `src/app`; Expo Router treats files there as routes. The index route redirects to the first route in `slideRoutes`.
+The root layout uses the custom stack in `src/navigation/presentation-stack.tsx` for `react-native-screen-transitions`. Do not put non-route helpers in `src/app`; Expo Router treats files there as routes. The root index route is a landing page that links to the first slide of each edition and must not use presentation swipe/press navigation.
 
-Slide navigation is handled by `SlideFrame` in `src/components/presentation/slide-frame.tsx`: pressing the right half advances, pressing the left half goes back, swiping right-to-left advances, and swiping left-to-right goes back.
+Slide navigation is handled by `SlideFrame` in `src/components/presentation/slide-frame.tsx`: bottom-edge controls navigate prev/next by press or swipe, and navigation must stay within the current edition.
 
 ## Slide Components
 
@@ -20,7 +20,7 @@ Slide navigation is handled by `SlideFrame` in `src/components/presentation/slid
 - Use `align="center"` for title/opening slides and the default start alignment for content slides.
 - Use `SlideKicker` for small uppercase section labels inside slides.
 - Use shared UI components from `src/components/ui` and shared presentation components from `src/components/presentation` before adding slide-specific markup.
-- Add new slide routes as slug-named files in `src/app`, then add the slug to `slideRoutes` in the desired order.
+- Add new slide routes as slug-named files under the edition folder in `src/app`, then add the slug to that edition's `slides` array in `src/presentation/slides.ts`.
 
 ## Design And Code Rules
 

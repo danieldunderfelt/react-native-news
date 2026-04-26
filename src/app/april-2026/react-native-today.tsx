@@ -19,7 +19,7 @@ export default function ReactNativeTodaySlide() {
         </Button>
       </View>
       <Text className='mt-10 max-w-[680px] text-center text-xl leading-8 text-ink-muted'>
-        Tap the right half or swipe left to continue. Tap the left half or swipe right to go back.
+        Use the bottom edge to move between slides. The main slide area is free for interactions.
       </Text>
     </SlideFrame>
   )

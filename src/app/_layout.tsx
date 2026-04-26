@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { withUniwind } from 'uniwind'
 
 import { Stack } from '@/navigation/presentation-stack'
-import { slideRoutes } from '@/presentation/slides'
+import { presentationScreens } from '@/presentation/slides'
 
 const StyledGestureHandlerRootView = withUniwind(GestureHandlerRootView)
 
@@ -30,7 +30,7 @@ export default function RootLayout() {
         <StatusBar style='light' hidden />
         <Stack>
           <Stack.Screen name='index' />
-          {slideRoutes.map((name) => (
+          {presentationScreens.map((name) => (
             <Stack.Screen key={name} name={name} />
           ))}
         </Stack>

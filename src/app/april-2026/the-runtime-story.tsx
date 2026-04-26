@@ -13,7 +13,7 @@ export default function RuntimeStorySlide() {
     <SlideFrame
       eyebrow='Scaffold'
       title='A presentation that behaves like an app'
-      subtitle='Each slide is a real route with animated navigation and gesture-first paging.'>
+      subtitle='Each edition owns its own ordered collection of slide routes.'>
       <View className='mt-auto gap-4'>
         <SlideKicker>What is ready</SlideKicker>
         {bullets.map((bullet) => (
