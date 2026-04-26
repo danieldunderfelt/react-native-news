@@ -7,7 +7,6 @@ https://results.stateofreactnative.com/en-US/developer-background/
 https://github.com/expo/skills
 https://www.use-voltra.dev/
 https://docs.expo.dev/versions/v55.0.0/sdk/widgets/
-https://x.com/swmansion/status/2044424538780262430
 https://reactnative.dev/blog/2025/12/10/react-native-0.83
 https://reactnative.dev/blog/2026/02/11/react-native-0.84
 https://reactnative.dev/blog/2026/04/07/react-native-0.85
@@ -40,3 +39,7 @@ https://docs.swmansion.com/TypeGPU/blog/
 https://x.com/mrousavy/status/2044712909373100295
 https://rn-evals.vercel.app/
 https://blog.margelo.com/whats-new-in-visioncamera-v5
+https://github.com/AppAndFlow/react-native-ease
+https://github.com/software-mansion-labs/react-native-nano-icons
+https://argent.swmansion.com/
+https://github.com/callstackincubator/rozenite
