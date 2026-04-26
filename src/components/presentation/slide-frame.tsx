@@ -1,6 +1,6 @@
 import { router, usePathname } from 'expo-router'
 import type { PropsWithChildren, ReactNode } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { withUniwind } from 'uniwind'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { slideRoutes } from '@/presentation/slides'
 
 const StyledSafeAreaView = withUniwind(SafeAreaView)
+const StyledScrollView = withUniwind(ScrollView)
 
 type SlideFrameProps = PropsWithChildren<{
   eyebrow: string
@@ -80,30 +81,37 @@ export function SlideFrame({
 
           <View
             className={cn(
-              'flex-1 rounded-[36px] border border-border-subtle bg-panel p-14 shadow-2xl',
-              align === 'center' && 'items-center justify-center',
+              'flex-1 overflow-hidden rounded-[36px] border border-border-subtle bg-panel shadow-2xl',
+              align === 'center' && 'items-center',
             )}>
-            {title ? (
-              <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
-                <Text
-                  className={cn(
-                    'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
-                    align === 'center' && 'text-center',
-                  )}>
-                  {title}
-                </Text>
-                {subtitle ? (
+            <StyledScrollView
+              className='flex-1 self-stretch'
+              contentContainerClassName={cn(
+                'grow p-14',
+                align === 'center' && 'items-center justify-center',
+              )}>
+              {title ? (
+                <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
                   <Text
                     className={cn(
-                      'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
+                      'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
                       align === 'center' && 'text-center',
                     )}>
-                    {subtitle}
+                    {title}
                   </Text>
-                ) : null}
-              </View>
-            ) : null}
-            {children}
+                  {subtitle ? (
+                    <Text
+                      className={cn(
+                        'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
+                        align === 'center' && 'text-center',
+                      )}>
+                      {subtitle}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+              {children}
+            </StyledScrollView>
           </View>
         </View>
         <GestureDetector gesture={panGesture}>
