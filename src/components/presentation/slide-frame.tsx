@@ -4,9 +4,12 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { runOnJS } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { withUniwind } from 'uniwind'
 
-import { slideRoutes } from '@/app/_layout'
 import { cn } from '@/lib/utils'
+import { slideRoutes } from '@/presentation/slides'
+
+const StyledSafeAreaView = withUniwind(SafeAreaView)
 
 type SlideFrameProps = PropsWithChildren<{
   eyebrow: string
@@ -60,7 +63,7 @@ export function SlideFrame({
   return (
     <GestureDetector gesture={panGesture}>
       <View className='flex-1 bg-canvas'>
-        <SafeAreaView className='flex-1'>
+        <StyledSafeAreaView className='flex-1'>
           <View className='absolute inset-0 overflow-hidden'>
             <View className='absolute -right-32 -top-24 h-96 w-96 rounded-full bg-accent opacity-20' />
             <View className='absolute -bottom-28 left-20 h-80 w-80 rounded-full bg-blueprint opacity-15' />
@@ -68,7 +71,7 @@ export function SlideFrame({
           </View>
 
           <Pressable
-            className='flex-1 px-10 py-8 md:px-16'
+            className='flex-1 px-14 py-8'
             onPress={(event) => {
               if (event.nativeEvent.locationX > width / 2) {
                 goNext()
@@ -77,24 +80,24 @@ export function SlideFrame({
               }
             }}>
             <View className='mb-8 flex-row items-center justify-between'>
-              <Text className='text-sm font-semibold uppercase tracking-[4px] text-accent-soft'>
+              <Text className='text-sm font-bold uppercase tracking-[4px] text-accent-soft'>
                 {eyebrow}
               </Text>
-              <Text className='text-sm font-medium text-ink-muted'>
+              <Text className='text-sm font-semibold text-ink-muted'>
                 {displayIndex}/{slideRoutes.length}
               </Text>
             </View>
 
             <View
               className={cn(
-                'flex-1 rounded-[36px] border border-border-subtle bg-panel/95 p-10 shadow-2xl md:p-14',
+                'flex-1 rounded-[36px] border border-border-subtle bg-panel/95 p-14 shadow-2xl',
                 align === 'center' && 'items-center justify-center',
               )}>
               {title ? (
-                <View className={cn('mb-8 max-w-5xl', align === 'center' && 'items-center')}>
+                <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
                   <Text
                     className={cn(
-                      'text-6xl font-black leading-tight tracking-[-2px] text-ink md:text-7xl',
+                      'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
                       align === 'center' && 'text-center',
                     )}>
                     {title}
@@ -102,7 +105,7 @@ export function SlideFrame({
                   {subtitle ? (
                     <Text
                       className={cn(
-                        'mt-5 max-w-3xl text-2xl leading-9 text-ink-muted',
+                        'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
                         align === 'center' && 'text-center',
                       )}>
                       {subtitle}
@@ -114,7 +117,7 @@ export function SlideFrame({
               {children}
             </View>
           </Pressable>
-        </SafeAreaView>
+        </StyledSafeAreaView>
       </View>
     </GestureDetector>
   )
@@ -122,8 +125,6 @@ export function SlideFrame({
 
 export function SlideKicker({ children }: { children: ReactNode }) {
   return (
-    <Text className='mb-4 text-lg font-semibold uppercase tracking-[3px] text-mint'>
-      {children}
-    </Text>
+    <Text className='mb-4 text-lg font-bold uppercase tracking-[3px] text-mint'>{children}</Text>
   )
 }

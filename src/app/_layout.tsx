@@ -1,15 +1,15 @@
-import '@/global.css'
+import '../../global.css'
+
 import { DarkTheme, ThemeProvider } from '@react-navigation/native'
 import { PortalHost } from '@rn-primitives/portal'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import Transition from 'react-native-screen-transitions'
+import { withUniwind } from 'uniwind'
 
-import { Stack } from './stack'
+import { Stack } from '@/navigation/presentation-stack'
+import { slideRoutes } from '@/presentation/slides'
 
-export const slideRoutes = ['react-native-today', 'the-runtime-story'] as const
-
-export type SlideRoute = (typeof slideRoutes)[number]
+const StyledGestureHandlerRootView = withUniwind(GestureHandlerRootView)
 
 const presentationTheme = {
   ...DarkTheme,
@@ -25,13 +25,10 @@ const presentationTheme = {
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView className='flex-1 bg-canvas'>
+    <StyledGestureHandlerRootView className='flex-1 bg-canvas'>
       <ThemeProvider value={presentationTheme}>
         <StatusBar style='light' hidden />
-        <Stack
-          screenOptions={{
-            ...Transition.Presets.ZoomIn(),
-          }}>
+        <Stack>
           <Stack.Screen name='index' />
           {slideRoutes.map((name) => (
             <Stack.Screen key={name} name={name} />
@@ -39,6 +36,6 @@ export default function RootLayout() {
         </Stack>
         <PortalHost />
       </ThemeProvider>
-    </GestureHandlerRootView>
+    </StyledGestureHandlerRootView>
   )
 }

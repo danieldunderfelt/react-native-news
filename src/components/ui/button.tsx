@@ -31,7 +31,7 @@ export function ButtonText({ className, variant, ...props }: ButtonTextProps) {
   return (
     <Text
       className={cn(
-        'text-base font-semibold tracking-wide',
+        'text-base font-bold tracking-wide',
         variant === 'ghost' ? 'text-ink' : 'text-canvas',
         className,
       )}

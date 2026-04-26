@@ -18,7 +18,7 @@ export default function ReactNativeTodaySlide() {
           <ButtonText variant='ghost'>React 19</ButtonText>
         </Button>
       </View>
-      <Text className='mt-10 max-w-2xl text-center text-xl leading-8 text-ink-muted'>
+      <Text className='mt-10 max-w-[680px] text-center text-xl leading-8 text-ink-muted'>
         Tap the right half or swipe left to continue. Tap the left half or swipe right to go back.
       </Text>
     </SlideFrame>

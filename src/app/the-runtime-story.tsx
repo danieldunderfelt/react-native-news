@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native'
+import { Text, View } from 'react-native';
 
-import { SlideFrame, SlideKicker } from '@/components/presentation/slide-frame'
+import { SlideFrame, SlideKicker } from '@/components/presentation/slide-frame';
 
 const bullets = [
   'Expo Router turns slides into regular app routes.',

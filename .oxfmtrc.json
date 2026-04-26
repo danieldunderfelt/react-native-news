@@ -9,5 +9,14 @@
   "bracketSpacing": true,
   "bracketSameLine": true,
   "jsxSingleQuote": true,
-  "insertFinalNewline": true
+  "insertFinalNewline": true,
+  "ignorePatterns": [
+    ".expo/**",
+    "dist/**",
+    "build/**",
+    "coverage/**",
+    "node_modules/**",
+    "bun.lock",
+    "src/uniwind-types.d.ts"
+  ]
 }
