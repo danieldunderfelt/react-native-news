@@ -18,9 +18,9 @@ export default function VisualUiLibrariesSlide() {
   return (
     <NewsSlide
       eyebrow='Visual UI'
-      title='The Library Wave'
-      subtitle='A fast lightning round of tools that change what the app can look like.'
-      kicker='Library wave'
+      title='UI libraries for better-looking apps'
+      subtitle='Many new libraries are making it easier to ship distinctive, polished React Native apps without writing everything from scratch.'
+      kicker='UI libraries'
       bullets={bullets}
       links={links}
       align='start'

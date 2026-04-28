@@ -20,7 +20,6 @@ export const presentations = [
       'surfaces-beyond-app',
       'surfaces-widgets',
       'expo-ui-native',
-      'visual-ui-native',
       'visual-ui-libraries',
       'ui-performance-libraries',
       'tooling-agentic',
