@@ -37,7 +37,7 @@ export function SlideFrame({
     const nextRoute = slideRoutes[index]
 
     if (presentation && nextRoute) {
-      router.replace(`/${presentation.slug}/${nextRoute}` as const)
+      router.replace({ pathname: `/${presentation.slug}/${nextRoute}` })
     }
   }
 
