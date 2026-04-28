@@ -7,14 +7,17 @@ const bullets = [
   'Target: less native compilation in local and CI builds',
 ]
 
-const links: string[] = ['RNRepo', 'RNRepo GitHub']
+const links = [
+  { label: 'RNRepo', url: 'https://rnrepo.org/' },
+  { label: 'RNRepo GitHub', url: 'https://github.com/software-mansion/rnrepo' },
+]
 
 export default function RnrepoBuildsSlide() {
   return (
     <NewsSlide
       eyebrow='Build Infrastructure'
       title='RNRepo: Prebuilt Native Dependencies'
-      subtitle='A build-speed story for New Architecture apps.'
+      subtitle='Increasing build speed for New Architecture apps.'
       kicker='Builds'
       bullets={bullets}
       links={links}

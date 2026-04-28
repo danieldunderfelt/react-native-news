@@ -4,12 +4,18 @@ import { DarkTheme, ThemeProvider } from '@react-navigation/native'
 import { PortalHost } from '@rn-primitives/portal'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { initExecutorch } from 'react-native-executorch'
+import { ExpoResourceFetcher } from 'react-native-executorch-expo-resource-fetcher'
 import { withUniwind } from 'uniwind'
 
 import { Stack } from '@/navigation/presentation-stack'
 import { presentationScreens } from '@/presentation/slides'
 
 const StyledGestureHandlerRootView = withUniwind(GestureHandlerRootView)
+
+initExecutorch({
+  resourceFetcher: ExpoResourceFetcher,
+})
 
 const presentationTheme = {
   ...DarkTheme,

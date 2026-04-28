@@ -7,7 +7,13 @@ const bullets = [
   'Share extensions and notification surfaces are becoming more Expo-friendly',
 ]
 
-const links: string[] = ['Expo widgets article', 'SDK 55 sharing notes']
+const links = [
+  {
+    label: 'Expo widgets article',
+    url: 'https://expo.dev/blog/home-screen-widgets-and-live-activities-in-expo',
+  },
+  { label: 'SDK 55 sharing notes', url: 'https://expo.dev/changelog/sdk-55' },
+]
 
 export default function SurfacesBeyondAppSlide() {
   return (

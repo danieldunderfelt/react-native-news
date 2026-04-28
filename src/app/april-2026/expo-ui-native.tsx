@@ -7,7 +7,11 @@ const bullets = [
   'SwiftUI gains Markdown text and custom extensibility',
 ]
 
-const links: string[] = ['SDK 55 Expo UI', 'SwiftUI docs', 'Compose docs']
+const links = [
+  { label: 'SDK 55 Expo UI', url: 'https://expo.dev/changelog/sdk-55' },
+  { label: 'SwiftUI docs', url: 'https://docs.expo.dev/versions/v55.0.0/sdk/ui/swift-ui/' },
+  { label: 'Compose docs', url: 'https://docs.expo.dev/versions/v55.0.0/sdk/ui/jetpack-compose/' },
+]
 
 export default function ExpoUiNativeSlide() {
   return (

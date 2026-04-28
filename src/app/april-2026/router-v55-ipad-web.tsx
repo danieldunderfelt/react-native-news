@@ -4,10 +4,17 @@ const bullets = [
   'Experimental SplitView support for iPad-style layouts',
   'Native toolbars and Liquid Glass on iOS',
   'Experimental SSR and data loaders',
-  'expo-server makes server-side route code part of the Expo story',
+  'expo-server enables server-side actions',
 ]
 
-const links: string[] = ['Router v55 article', 'SplitView docs', 'expo-server docs']
+const links = [
+  {
+    label: 'Router v55 article',
+    url: 'https://expo.dev/blog/expo-router-v55-more-native-navigation-more-powerful-web',
+  },
+  { label: 'SplitView docs', url: 'https://docs.expo.dev/versions/v55.0.0/sdk/router-split-view/' },
+  { label: 'expo-server docs', url: 'https://docs.expo.dev/versions/v55.0.0/sdk/server/' },
+]
 
 export default function RouterV55IpadWebSlide() {
   return (

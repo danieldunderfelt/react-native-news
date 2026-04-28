@@ -7,7 +7,12 @@ const bullets = [
   'Synchronous layout updates reduce navigation jumps',
 ]
 
-const links: string[] = ['Expo Router v55 article']
+const links = [
+  {
+    label: 'Expo Router v55 article',
+    url: 'https://expo.dev/blog/expo-router-v55-more-native-navigation-more-powerful-web',
+  },
+]
 
 export default function RouterV55NativeSlide() {
   return (

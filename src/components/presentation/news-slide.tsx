@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native'
+import { Linking, Pressable, Text, View } from 'react-native'
 
 import { SlideFrame, SlideKicker } from '@/components/presentation/slide-frame'
 
@@ -8,8 +8,13 @@ type NewsSlideProps = {
   subtitle?: string
   kicker?: string
   bullets?: string[]
-  links?: string[]
+  links?: SourceLink[]
   align?: 'center' | 'start'
+}
+
+export type SourceLink = {
+  label: string
+  url: string
 }
 
 export function NewsSlide({
@@ -50,18 +55,30 @@ export function BulletList({ bullets }: { bullets: string[] }) {
   )
 }
 
-export function SourceLinks({ links, centered = false }: { links: string[]; centered?: boolean }) {
+export function SourceLinks({
+  links,
+  centered = false,
+}: {
+  links: SourceLink[]
+  centered?: boolean
+}) {
+  function openExternalUrl(url: string) {
+    void Linking.openURL(url)
+  }
+
   return (
     <View
       className={
         centered ? 'mt-10 flex-row flex-wrap justify-center gap-3' : 'mt-8 flex-row flex-wrap gap-3'
       }>
       {links.map((link) => (
-        <View
-          key={link}
-          className='rounded-full border border-border-subtle bg-panel-soft px-4 py-2'>
-          <Text className='text-sm font-semibold text-ink-muted'>{link}</Text>
-        </View>
+        <Pressable
+          key={link.url}
+          accessibilityRole='link'
+          className='rounded-full border border-border-subtle bg-panel-soft px-4 py-2'
+          onPress={() => openExternalUrl(link.url)}>
+          <Text className='text-sm font-semibold text-ink-muted'>{link.label}</Text>
+        </Pressable>
       ))}
     </View>
   )

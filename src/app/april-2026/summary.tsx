@@ -7,7 +7,7 @@ const bullets = [
   'Frontier: local AI, camera, RAG, and agents',
 ]
 
-const links: string[] = []
+const links: [] = []
 
 export default function SummarySlide() {
   return (

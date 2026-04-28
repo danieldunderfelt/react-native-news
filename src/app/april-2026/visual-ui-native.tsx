@@ -7,7 +7,13 @@ const bullets = [
   'Apple zoom transitions for route-level motion',
 ]
 
-const links: string[] = ['Router v55 article', 'SDK 55 changelog']
+const links = [
+  {
+    label: 'Router v55 article',
+    url: 'https://expo.dev/blog/expo-router-v55-more-native-navigation-more-powerful-web',
+  },
+  { label: 'SDK 55 changelog', url: 'https://expo.dev/changelog/sdk-55' },
+]
 
 export default function VisualUiNativeSlide() {
   return (

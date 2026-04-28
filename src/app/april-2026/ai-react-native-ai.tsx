@@ -7,7 +7,13 @@ const bullets = [
   'Use cloud only when the task needs it',
 ]
 
-const links: string[] = ['callstackincubator/ai', 'Callstack AI tutorials']
+const links = [
+  { label: 'callstackincubator/ai', url: 'https://github.com/callstackincubator/ai' },
+  {
+    label: 'Callstack AI tutorials',
+    url: 'https://www.callstack.com/tutorials/what-is-the-react-native-ai-sdk-a-complete-intro-quickstart',
+  },
+]
 
 export default function AiReactNativeAiSlide() {
   return (

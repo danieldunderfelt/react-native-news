@@ -7,7 +7,12 @@ const bullets = [
   'react-native-teleport: portals and native view re-parenting',
 ]
 
-const links: string[] = ['Ease', 'Nano Icons', 'True Sheet', 'Teleport']
+const links = [
+  { label: 'Ease', url: 'https://github.com/AppAndFlow/react-native-ease' },
+  { label: 'Nano Icons', url: 'https://github.com/software-mansion-labs/react-native-nano-icons' },
+  { label: 'True Sheet', url: 'https://sheet.lodev09.com/blog/release-3-9' },
+  { label: 'Teleport', url: 'https://kirillzyusko.github.io/react-native-teleport/blog/welcome' },
+]
 
 export default function VisualUiLibrariesSlide() {
   return (

@@ -7,7 +7,12 @@ const bullets = [
   'Expo MCP can query builds, workflows, and TestFlight reports',
 ]
 
-const links: string[] = ['Metro MCP', 'Argent', 'SimCam', 'Expo MCP']
+const links = [
+  { label: 'Metro MCP', url: 'https://metromcp.dev/' },
+  { label: 'Argent', url: 'https://argent.swmansion.com/' },
+  { label: 'SimCam', url: 'https://simcam.swmansion.com/' },
+  { label: 'Expo MCP', url: 'https://docs.expo.dev/eas/ai/mcp/' },
+]
 
 export default function ToolingAgenticSlide() {
   return (

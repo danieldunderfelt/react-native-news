@@ -7,7 +7,10 @@ const bullets = [
   'Treat expo-widgets as alpha and iOS-focused today',
 ]
 
-const links: string[] = ['Expo widgets docs', 'Voltra']
+const links = [
+  { label: 'Expo widgets docs', url: 'https://docs.expo.dev/versions/v55.0.0/sdk/widgets/' },
+  { label: 'Voltra', url: 'https://www.use-voltra.dev/' },
+]
 
 export default function SurfacesWidgetsSlide() {
   return (

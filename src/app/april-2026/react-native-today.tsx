@@ -1,13 +1,13 @@
 import { NewsSlide } from '@/components/presentation/news-slide'
 
 const bullets = [
-  'Expo SDK 55 sets the new stable baseline',
+  'Expo SDK 55: React 19.2 and deeper native integration',
   'React Native 0.83 to 0.85 shows the platform direction',
   'Native UI, widgets, and router APIs expand the app surface',
   'On-device AI becomes practical for real products',
 ]
 
-const links: string[] = []
+const links: [] = []
 
 export default function ReactNativeTodaySlide() {
   return (

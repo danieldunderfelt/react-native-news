@@ -7,7 +7,16 @@ const bullets = [
   'Whisper gets faster and gains timestamps',
 ]
 
-const links: string[] = ['ExecuTorch v0.8', 'VisionCamera integration docs']
+const links = [
+  {
+    label: 'ExecuTorch v0.8',
+    url: 'https://github.com/software-mansion/react-native-executorch/releases/tag/v0.8.0',
+  },
+  {
+    label: 'VisionCamera integration docs',
+    url: 'https://docs.swmansion.com/react-native-executorch/docs/next/hooks/computer-vision/visioncamera-integration',
+  },
+]
 
 export default function AiExecutorchVisionSlide() {
   return (

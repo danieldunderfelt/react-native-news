@@ -7,7 +7,16 @@ const bullets = [
   'Retrieve context and generate with a local or trusted model',
 ]
 
-const links: string[] = ['React Native RAG', 'React Native RAG GitHub']
+const links = [
+  {
+    label: 'React Native RAG',
+    url: 'https://blog.swmansion.com/introducing-react-native-rag-fbb62efa4991',
+  },
+  {
+    label: 'React Native RAG GitHub',
+    url: 'https://github.com/software-mansion-labs/react-native-rag',
+  },
+]
 
 export default function AiRagSlide() {
   return (

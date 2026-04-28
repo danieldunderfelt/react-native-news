@@ -7,7 +7,15 @@ const bullets = [
   'Unistyles 3 selective updates show styling can also be performance work',
 ]
 
-const links: string[] = ['Legend List', 'Nitro Vector', 'React Native Boost', 'Unistyles 3.0']
+const links = [
+  { label: 'Legend List', url: 'https://github.com/LegendApp/legend-list' },
+  { label: 'Nitro Vector', url: 'https://github.com/gideon-del/react-native-nitro-vector' },
+  { label: 'React Native Boost', url: 'https://react-native-boost.oss.kuatsu.de/' },
+  {
+    label: 'Unistyles 3.0',
+    url: 'https://www.reactnativecrossroads.com/posts/introducing-unistyles-3/',
+  },
+]
 
 export default function UiPerformanceLibrariesSlide() {
   return (

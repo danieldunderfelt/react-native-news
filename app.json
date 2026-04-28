@@ -9,7 +9,10 @@
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
-      "bundleIdentifier": "com.ext-daniel-dunderfelt.react-native-news"
+      "bundleIdentifier": "com.ext-daniel-dunderfelt.react-native-news",
+      "infoPlist": {
+        "NSCameraUsageDescription": "React Native News uses the camera for the on-device visual QA demo."
+      }
     },
     "android": {
       "predictiveBackGestureEnabled": false

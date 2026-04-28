@@ -7,7 +7,7 @@ const bullets = [
   'Demo routes can be added after the basic deck is approved',
 ]
 
-const links: string[] = []
+const links: [] = []
 
 export default function EndSlide() {
   return (
