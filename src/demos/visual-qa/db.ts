@@ -214,6 +214,61 @@ export async function listRecords(sessionId: string) {
   return result.rows.map(recordFromRow)
 }
 
+export async function findRecords(
+  sessionId: string,
+  {
+    labels = [],
+    terms = [],
+    limit = 12,
+  }: {
+    labels?: string[]
+    terms?: string[]
+    limit?: number
+  },
+) {
+  await setupVisualQaDb()
+  const clauses = ['session_id = ?']
+  const params: Scalar[] = [sessionId]
+  const normalizedLabels = [...new Set(labels.map((label) => label.toUpperCase()))]
+  const normalizedTerms = [...new Set(terms.map((term) => term.toLowerCase()).filter(Boolean))]
+
+  if (normalizedLabels.length) {
+    clauses.push(`label IN (${normalizedLabels.map(() => '?').join(', ')})`)
+    params.push(...normalizedLabels)
+  }
+
+  for (const term of normalizedTerms) {
+    clauses.push(
+      '(LOWER(display_name) LIKE ? OR LOWER(label) LIKE ? OR LOWER(description) LIKE ? OR LOWER(tags_json) LIKE ?)',
+    )
+    params.push(`%${term}%`, `%${term}%`, `%${term}%`, `%${term}%`)
+  }
+
+  params.push(Math.max(1, Math.min(limit, 50)))
+
+  const result = await db.execute(
+    `SELECT * FROM records
+      WHERE ${clauses.join(' AND ')}
+      ORDER BY ordinal ASC
+      LIMIT ?`,
+    params,
+  )
+
+  return result.rows.map(recordFromRow)
+}
+
+export async function countRecords(
+  sessionId: string,
+  options: {
+    labels?: string[]
+    terms?: string[]
+  },
+) {
+  const records = await findRecords(sessionId, { ...options, limit: 50 })
+
+  return records.length
+}
+
 export async function addRecord(
   record: Omit<VisualQaRecord, 'id' | 'createdAt'> & { id?: string; createdAt?: string },
 ) {

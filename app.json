@@ -12,7 +12,8 @@
       "bundleIdentifier": "com.ext-daniel-dunderfelt.react-native-news",
       "infoPlist": {
         "NSCameraUsageDescription": "React Native News uses the camera for the on-device visual QA demo."
-      }
+      },
+      "appleTeamId": "CT8VQJPUW7"
     },
     "android": {
       "predictiveBackGestureEnabled": false

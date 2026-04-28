@@ -7,7 +7,7 @@ import { Button, ButtonText } from '@/components/ui/button'
 
 import { answerQuestion } from './ai'
 import { addMessage, listMessages, listRecords } from './db'
-import { searchSession } from './rag'
+import { retrieveQuestionContext } from './rag'
 import { visualQaQueryKeys } from './query'
 import type { RetrievalHit, VisualQaSession } from './types'
 
@@ -34,16 +34,16 @@ export function QaView({ session, onClose }: QaViewProps) {
     mutationFn: async (content: string) => {
       const existingMessages = messagesQuery.data ?? []
       const userMessage = await addMessage(session.id, 'user', content)
-      const nextHits = await searchSession(session, content)
+      const retrieval = await retrieveQuestionContext(session, content)
       const answer = await answerQuestion({
         session,
         messages: [...existingMessages, userMessage],
         question: content,
-        hits: nextHits,
+        retrieval,
       })
       const assistantMessage = await addMessage(session.id, 'assistant', answer)
 
-      return { assistantMessage, hits: nextHits, userMessage }
+      return { assistantMessage, hits: retrieval.vectorHits, userMessage }
     },
     onMutate: () => {
       setQuestion('')
@@ -122,7 +122,8 @@ export function QaView({ session, onClose }: QaViewProps) {
             ))
           ) : (
             <Text className='max-w-[640px] text-2xl leading-9 text-ink-muted'>
-              Ask a question about the scanned subjects or anything stored in this session.
+              Try "list all people", "is there a laptop?", "where is the red shirt?", or "how
+              many people with red shirts are there?"
             </Text>
           )}
         </StyledScrollView>
@@ -142,7 +143,8 @@ export function QaView({ session, onClose }: QaViewProps) {
             ))
           ) : (
             <Text className='text-lg leading-7 text-ink-muted'>
-              Top matching embedded records appear here after each question.
+              Nearest vector hits appear here after each question. The answer also uses bounded
+              SQLite searches for lists, counts, yes/no, and location questions.
             </Text>
           )}
         </View>

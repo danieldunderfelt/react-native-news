@@ -1,7 +1,37 @@
 {
   "transcripts": {
     "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/1d7f7cdb-3df2-46f6-8ebf-a59604ba556f/1d7f7cdb-3df2-46f6-8ebf-a59604ba556f.jsonl": {
-      "mtime": 1777216753
+      "mtime": 1777221387
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/1d7f7cdb-3df2-46f6-8ebf-a59604ba556f/subagents/6ac23da9-a18c-45a0-99a7-c261bb2c8d0f.jsonl": {
+      "mtime": 1777216788
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/4dae1452-9472-4427-8274-662fcd801f85/4dae1452-9472-4427-8274-662fcd801f85.jsonl": {
+      "mtime": 1777231029
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/4dae1452-9472-4427-8274-662fcd801f85/subagents/b95b453e-ec90-4a5c-88ae-35aae0c89d1d.jsonl": {
+      "mtime": 1777222378
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/7f0a824a-0ca0-4a4b-9749-dadabacd4d28/7f0a824a-0ca0-4a4b-9749-dadabacd4d28.jsonl": {
+      "mtime": 1777397267
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/7f0a824a-0ca0-4a4b-9749-dadabacd4d28/subagents/28fa8614-4c7c-466d-becb-b90cde3c74d1.jsonl": {
+      "mtime": 1777390117
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/7f0a824a-0ca0-4a4b-9749-dadabacd4d28/subagents/3763d15e-204a-426b-a474-06126e957028.jsonl": {
+      "mtime": 1777390132
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/ea10dd58-3fe5-4c70-ae2d-411f60372714/ea10dd58-3fe5-4c70-ae2d-411f60372714.jsonl": {
+      "mtime": 1777399907
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/ea10dd58-3fe5-4c70-ae2d-411f60372714/subagents/2c136eb0-3254-4f90-b099-0a8483b2067a.jsonl": {
+      "mtime": 1777399912
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/ea10dd58-3fe5-4c70-ae2d-411f60372714/subagents/b3df769a-447f-49ef-81a1-a0498b8f86f9.jsonl": {
+      "mtime": 1777318623
+    },
+    "/Users/daniel/.cursor/projects/Users-daniel-Work-react-native-helsinki-react-native-news/agent-transcripts/ea10dd58-3fe5-4c70-ae2d-411f60372714/subagents/dda0ce51-2baa-42e3-b650-da54c4bb5a2c.jsonl": {
+      "mtime": 1777318625
     }
   }
 }

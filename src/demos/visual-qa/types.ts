@@ -20,12 +20,18 @@ export type BBox = {
   y2: number
 }
 
+export type ImageSize = {
+  width: number
+  height: number
+}
+
 export type VisualDetection = {
   id: string
   label: string
   score: number
   bbox: BBox
   isTarget: boolean
+  frameSize?: ImageSize
 }
 
 export type VisualQaRecord = {
@@ -61,9 +67,20 @@ export type RetrievalHit = {
   label?: string
 }
 
+export type StructuredQueryKind = 'general' | 'list' | 'exists' | 'where' | 'count'
+
+export type RetrievalContext = {
+  questionKind: StructuredQueryKind
+  structuredSummary: string
+  structuredRecords: VisualQaRecord[]
+  vectorHits: RetrievalHit[]
+  evidenceRecords: VisualQaRecord[]
+}
+
 export type SubjectCandidate = {
   detection: VisualDetection
   subjectKey: string
   displayName: string
   ordinal: number
+  cropImageUri?: string
 }

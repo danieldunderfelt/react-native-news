@@ -1,31 +1,14 @@
 import { apple } from '@react-native-ai/apple'
 import { generateText } from 'ai'
 
-import { EXECUTORCH_LLM_MODEL } from './models'
-import type { RetrievalHit, SubjectCandidate, VisualQaSession } from './types'
+import { EMBEDDING_MODEL, QA_LLM_MODEL, VISION_LANGUAGE_MODEL } from './models'
+import type { RetrievalContext, SubjectCandidate, VisualQaRecord, VisualQaSession } from './types'
 
 const DETECTION_MODEL_NOTE = 'YOLO26N from react-native-executorch'
-const EMBEDDINGS_MODEL_NOTE = 'ALL_MINILM_L6_V2 from react-native-executorch'
 
 type Message = {
   role: 'user' | 'assistant' | 'system'
   content: string
-}
-
-function fallbackDescription(candidate: SubjectCandidate, prompt: string) {
-  return `${candidate.displayName} is a ${candidate.detection.label.toLowerCase()} detected with ${Math.round(
-    candidate.detection.score * 100,
-  )}% confidence while scanning for: ${prompt}.`
-}
-
-function fallbackAnswer(question: string, hits: RetrievalHit[]) {
-  if (!hits.length) {
-    return `I do not have any matching visual records yet. The question was: ${question}`
-  }
-
-  return `Based on the closest stored visual records: ${hits
-    .map((hit) => hit.displayName ?? hit.document)
-    .join(', ')}.`
 }
 
 async function generateWithApple(prompt: string) {
@@ -38,36 +21,35 @@ async function generateWithApple(prompt: string) {
 }
 
 export async function describeSubject(session: VisualQaSession, candidate: SubjectCandidate) {
-  const prompt = `You are describing a detected subject for a local visual QA demo.
+  return generateWithApple(descriptionPrompt(session, candidate))
+}
+
+export function descriptionPrompt(session: VisualQaSession, candidate: SubjectCandidate) {
+  return `You are describing a detected subject for a local visual QA demo.
 
 Scan instruction: ${session.ingestPrompt}
 Detected subject: ${candidate.displayName}
 Detected class: ${candidate.detection.label}
 Confidence: ${Math.round(candidate.detection.score * 100)}%
 Bounding box: ${JSON.stringify(candidate.detection.bbox)}
+Subject crop: ${candidate.cropImageUri ?? 'not captured'}
 
-Write one short, neutral sentence. If the subject is a person, do not infer identity, age, gender, ethnicity, emotions, attractiveness, health, or other sensitive traits. Focus only on non-sensitive visible context and the detected class.`
-
-  try {
-    return await generateWithApple(prompt)
-  } catch {
-    return fallbackDescription(candidate, session.ingestPrompt)
-  }
+Write one detailed, neutral, searchable sentence from the padded subject crop. Include visible non-sensitive details that help answer later questions: detected class, dominant clothing or object colors, clothing/object type, accessories, pose, position in the crop/frame, and nearby objects. If the subject is a person, do not infer identity, age, gender, ethnicity, emotions, attractiveness, health, occupation, or other sensitive traits.`
 }
 
 export async function answerQuestion({
   session,
   messages,
   question,
-  hits,
+  retrieval,
 }: {
   session: VisualQaSession
   messages: Message[]
   question: string
-  hits: RetrievalHit[]
+  retrieval: RetrievalContext
 }) {
-  const context = hits.length
-    ? hits
+  const vectorContext = retrieval.vectorHits.length
+    ? retrieval.vectorHits
         .map(
           (hit, index) =>
             `${index + 1}. ${hit.displayName ?? 'Stored subject'} (${Math.round(
@@ -76,30 +58,44 @@ export async function answerQuestion({
         )
         .join('\n')
     : 'No matching records were found.'
+  const evidence = retrieval.evidenceRecords.length
+    ? retrieval.evidenceRecords.map((record, index) => `${index + 1}. ${recordForPrompt(record)}`).join('\n')
+    : 'No compact evidence records were found.'
 
   const prompt = `You are answering questions about a local visual QA session.
 
 Session title: ${session.title}
 Scan instruction: ${session.ingestPrompt}
-Stored visual records:
-${context}
+Question type: ${retrieval.questionKind}
+Structured query result: ${retrieval.structuredSummary}
+
+Compact evidence records:
+${evidence}
+
+Nearest vector hits:
+${vectorContext}
 
 Recent chat:
 ${messages.slice(-6).map((message) => `${message.role}: ${message.content}`).join('\n')}
 
 Question: ${question}
 
-Answer concisely using the stored records when relevant. If the question asks about something not in the database, say what is missing.`
+Answer concisely using only the structured result and compact evidence. For yes/no questions, say yes only when evidence supports it. For "where" questions, describe the subject's visible position or bounding box. For count questions, use the structured count and mention uncertainty if descriptions are ambiguous. If the question asks about something not in the database, say what is missing.
 
-  try {
-    return await generateWithApple(prompt)
-  } catch {
-    return fallbackAnswer(question, hits)
-  }
+Safety: if a record is a person, do not infer identity, age, gender, ethnicity, emotions, attractiveness, health, or other sensitive traits. Only mention visible non-sensitive details such as detected class, clothing color/type, accessories, pose/location in frame, nearby objects, and stored description.`
+
+  return generateWithApple(prompt)
+}
+
+function recordForPrompt(record: VisualQaRecord) {
+  return `${record.displayName} (${record.label}, ${Math.round(record.confidence * 100)}%): ${
+    record.description
+  } Tags: ${record.tags.join(', ')}. BBox: ${JSON.stringify(record.bbox)}.`
 }
 
 export const modelDownloadNotes = [
   `Detector: ${DETECTION_MODEL_NOTE}`,
-  `Embeddings: ${EMBEDDINGS_MODEL_NOTE}`,
-  `LLM fallback: ${EXECUTORCH_LLM_MODEL.modelName}`,
+  `VLM describer: ${VISION_LANGUAGE_MODEL.modelName}`,
+  `Embeddings: ${EMBEDDING_MODEL.modelName}`,
+  `QA LLM fallback: ${QA_LLM_MODEL.modelName}`,
 ]

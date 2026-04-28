@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
-import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
+import { type DimensionValue, Text, View } from 'react-native'
+import {
+  Camera,
+  type Frame,
+  useCameraDevice,
+  useCameraPermission,
+  useFrameOutput,
+  usePhotoOutput,
+} from 'react-native-vision-camera'
+import { scheduleOnRN } from 'react-native-worklets'
+import { type Message, useLLM, useObjectDetection } from 'react-native-executorch'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
-import { describeSubject } from './ai'
+import { describeSubject, descriptionPrompt } from './ai'
 import { addRecord, listRecords, updateSessionStatus } from './db'
+import { cropDetectionFromPhoto } from './image-crop'
 import { addRecordDocument } from './rag'
 import { iou, readableLabel, subjectKeyFor } from './labels'
-import { MAX_RECORDS_PER_SESSION } from './models'
+import { DETECTION_MODEL, MAX_RECORDS_PER_SESSION, VISION_LANGUAGE_MODEL } from './models'
 import { visualQaQueryKeys } from './query'
-import type { SubjectCandidate, VisualDetection, VisualQaRecord, VisualQaSession } from './types'
+import type { BBox, SubjectCandidate, VisualDetection, VisualQaRecord, VisualQaSession } from './types'
 
 type IngestViewProps = {
   session: VisualQaSession
@@ -19,31 +29,59 @@ type IngestViewProps = {
   onClose: () => void
 }
 
-const syntheticDetections: VisualDetection[] = [
-  {
-    id: 'synthetic-person',
-    label: 'PERSON',
-    score: 0.93,
-    bbox: { x1: 120, y1: 70, x2: 280, y2: 340 },
-    isTarget: true,
-  },
-  {
-    id: 'synthetic-laptop',
-    label: 'LAPTOP',
-    score: 0.84,
-    bbox: { x1: 420, y1: 220, x2: 640, y2: 360 },
-    isTarget: true,
-  },
-]
-
 const emptyRecords: VisualQaRecord[] = []
+const DETECTION_THRESHOLD = 0.52
+
+type DetectedObject = {
+  bbox: BBox
+  label: string
+  score: number
+}
+
+function detectionId(detection: DetectedObject, index: number) {
+  const bbox = detection.bbox
+
+  return `${detection.label}:${index}:${Math.round(bbox.x1)}:${Math.round(bbox.y1)}:${Math.round(bbox.x2)}:${Math.round(bbox.y2)}`
+}
+
+function normalizeDetection({
+  detection,
+  frame,
+  index,
+  targetLabels,
+}: {
+  detection: DetectedObject
+  frame: Frame
+  index: number
+  targetLabels: string[]
+}): VisualDetection {
+  return {
+    id: detectionId(detection, index),
+    label: detection.label,
+    score: detection.score,
+    bbox: detection.bbox,
+    isTarget: targetLabels.includes(detection.label),
+    frameSize: { width: frame.width, height: frame.height },
+  }
+}
+
+function percent(value: number, total: number): DimensionValue {
+  if (!total) {
+    return '0%'
+  }
+
+  return `${Math.max(0, Math.min(100, (value / total) * 100))}%`
+}
 
 export function IngestView({ session, onSessionReady, onClose }: IngestViewProps) {
   const queryClient = useQueryClient()
   const { hasPermission, requestPermission } = useCameraPermission()
   const device = useCameraDevice('back')
+  const photoOutput = usePhotoOutput({ qualityPrioritization: 'speed', quality: 0.82 })
+  const detectionModel = useObjectDetection({ model: DETECTION_MODEL })
+  const visionLanguageModel = useLLM({ model: VISION_LANGUAGE_MODEL })
   const [detections, setDetections] = useState<VisualDetection[]>([])
-  const [status, setStatus] = useState('Loading models')
+  const [status, setStatus] = useState('Waiting for real camera detections')
   const processingKeysRef = useRef(new Set<string>())
   const recordsRef = useRef<VisualQaRecord[]>([])
   const recordsQuery = useQuery({
@@ -55,7 +93,25 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
       const { detection, displayName, subjectKey } = candidate
 
       setStatus(`Describing ${displayName}`)
-      const description = await describeSubject(session, candidate)
+      const photo = await photoOutput.capturePhotoToFile(
+        { enableShutterSound: false, flashMode: 'off' },
+        {},
+      )
+      const photoUri = photo.filePath.startsWith('file://') ? photo.filePath : `file://${photo.filePath}`
+      const cropImageUri = await cropDetectionFromPhoto({
+        detection,
+        photoUri,
+      })
+      const cropCandidate = { ...candidate, cropImageUri }
+      const description = visionLanguageModel.isReady
+        ? await visionLanguageModel.generate([
+            {
+              role: 'user',
+              content: descriptionPrompt(session, cropCandidate),
+              mediaPath: cropImageUri,
+            } satisfies Message,
+          ])
+        : await describeSubject(session, cropCandidate)
       const record = await addRecord({
         sessionId: session.id,
         ordinal: recordsRef.current.length + 1,
@@ -87,9 +143,9 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
         await finishIngest()
       }
     },
-    onError: (_error, { subjectKey }) => {
+    onError: (error, { subjectKey }) => {
       processingKeysRef.current.delete(subjectKey)
-      setStatus('Could not store the latest subject')
+      setStatus(error instanceof Error ? error.message : 'Could not store the latest subject')
     },
   })
   const records = recordsQuery.data ?? emptyRecords
@@ -112,6 +168,10 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
   const acceptDetections = useCallback(
     (nextDetections: VisualDetection[]) => {
       setDetections(nextDetections)
+
+      if (addRecordMutation.isPending) {
+        return
+      }
 
       for (const detection of nextDetections) {
         if (!detection.isTarget || recordsRef.current.length >= MAX_RECORDS_PER_SESSION) {
@@ -143,24 +203,42 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
     [addRecordMutation],
   )
 
-  useEffect(() => {
-    if (records.length === 0) {
-      const timer = setTimeout(() => {
-        const targetDetections = syntheticDetections.map((detection) => ({
-          ...detection,
-          isTarget: session.targetLabels.includes(detection.label),
-        }))
+  const runDetectionOnFrame = detectionModel.runOnFrame
+  const frameOutput = useFrameOutput({
+    pixelFormat: 'rgb',
+    dropFramesWhileBusy: true,
+    onFrame: useCallback(
+      (frame: Frame) => {
+        'worklet'
 
-        acceptDetections(targetDetections)
-      }, 900)
+        try {
+          if (!runDetectionOnFrame) {
+            return
+          }
 
-      return () => clearTimeout(timer)
-    }
+          const result = runDetectionOnFrame(frame, false, {
+            detectionThreshold: DETECTION_THRESHOLD,
+            iouThreshold: 0.45,
+          })
 
-    return undefined
-  }, [acceptDetections, records.length, session.targetLabels])
+          if (result) {
+            const normalized = result.map((detection, index) =>
+              normalizeDetection({ detection, frame, index, targetLabels: session.targetLabels }),
+            )
 
-  const modelStatus = `${status} · SimCam-safe ingest mode`
+            scheduleOnRN(acceptDetections, normalized)
+          }
+        } finally {
+          frame.dispose()
+        }
+      },
+      [acceptDetections, runDetectionOnFrame, session.targetLabels],
+    ),
+  })
+
+  const modelStatus = detectionModel.isReady
+    ? `${status} · ${visionLanguageModel.isReady ? 'VLM crop descriptions' : 'loading VLM'}`
+    : 'Loading YOLO detector'
 
   return (
     <View className='gap-5'>
@@ -183,6 +261,8 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
             <Camera
               device={device}
               isActive={session.status === 'ingesting'}
+              orientationSource='device'
+              outputs={[photoOutput, frameOutput]}
               style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
             />
           ) : (
@@ -202,10 +282,10 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
                   : 'absolute rounded-2xl border-2 border-border-subtle'
               }
               style={{
-                left: `${Math.max(0, Math.min(92, detection.bbox.x1 / 7))}%`,
-                top: `${Math.max(0, Math.min(86, detection.bbox.y1 / 5))}%`,
-                width: `${Math.max(8, Math.min(40, (detection.bbox.x2 - detection.bbox.x1) / 7))}%`,
-                height: `${Math.max(8, Math.min(50, (detection.bbox.y2 - detection.bbox.y1) / 5))}%`,
+                left: percent(detection.bbox.x1, detection.frameSize?.width ?? 1),
+                top: percent(detection.bbox.y1, detection.frameSize?.height ?? 1),
+                width: percent(detection.bbox.x2 - detection.bbox.x1, detection.frameSize?.width ?? 1),
+                height: percent(detection.bbox.y2 - detection.bbox.y1, detection.frameSize?.height ?? 1),
               }}>
               <Text className='self-start rounded-full bg-ink px-3 py-1 text-xs font-bold text-canvas'>
                 {readableLabel(detection.label)} {Math.round(detection.score * 100)}%
