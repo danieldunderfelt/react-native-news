@@ -1,4 +1,7 @@
+import { Link } from 'expo-router'
+
 import { NewsSlide } from '@/components/presentation/news-slide'
+import { Button, ButtonText } from '@/components/ui/button'
 
 const bullets = [
   'Expo SDK 55: React 19.2 and deeper native integration',
@@ -19,6 +22,12 @@ export default function ReactNativeTodaySlide() {
       bullets={bullets}
       links={links}
       align='center'
-    />
+    >
+      <Link href='/april-2026/ai-visual-qa-demo' asChild>
+        <Button accessibilityRole='link' className='mt-10' variant='ghost'>
+          <ButtonText variant='ghost'>Open Visual QA demo</ButtonText>
+        </Button>
+      </Link>
+    </NewsSlide>
   )
 }

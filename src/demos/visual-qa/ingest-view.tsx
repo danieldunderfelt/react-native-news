@@ -2,13 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { type DimensionValue, Text, View } from 'react-native'
 import {
   Camera,
-  type Frame,
   useCameraDevice,
   useCameraPermission,
-  useFrameOutput,
   usePhotoOutput,
 } from 'react-native-vision-camera'
-import { scheduleOnRN } from 'react-native-worklets'
 import { type Message, useLLM, useObjectDetection } from 'react-native-executorch'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -16,7 +13,7 @@ import { Button, ButtonText } from '@/components/ui/button'
 
 import { describeSubject, descriptionPrompt } from './ai'
 import { addRecord, listRecords, updateSessionStatus } from './db'
-import { cropDetectionFromPhoto } from './image-crop'
+import { cropDetectionFromPhoto, preparePhotoForDetection } from './image-crop'
 import { addRecordDocument } from './rag'
 import { iou, readableLabel, subjectKeyFor } from './labels'
 import { DETECTION_MODEL, MAX_RECORDS_PER_SESSION, VISION_LANGUAGE_MODEL } from './models'
@@ -46,22 +43,27 @@ function detectionId(detection: DetectedObject, index: number) {
 
 function normalizeDetection({
   detection,
-  frame,
   index,
+  photoUri,
+  photoSize,
   targetLabels,
 }: {
   detection: DetectedObject
-  frame: Frame
   index: number
+  photoUri: string
+  photoSize: { width: number; height: number }
   targetLabels: string[]
 }): VisualDetection {
+  const label = detection.label.toUpperCase()
+
   return {
     id: detectionId(detection, index),
-    label: detection.label,
+    label,
     score: detection.score,
     bbox: detection.bbox,
-    isTarget: targetLabels.includes(detection.label),
-    frameSize: { width: frame.width, height: frame.height },
+    isTarget: targetLabels.includes(label),
+    frameSize: photoSize,
+    sourceImageUri: photoUri,
   }
 }
 
@@ -73,6 +75,22 @@ function percent(value: number, total: number): DimensionValue {
   return `${Math.max(0, Math.min(100, (value / total) * 100))}%`
 }
 
+function errorMessage(error: unknown) {
+  if (error instanceof Error) {
+    return error.message
+  }
+
+  if (typeof error === 'string') {
+    return error
+  }
+
+  try {
+    return JSON.stringify(error)
+  } catch {
+    return 'Unknown error'
+  }
+}
+
 export function IngestView({ session, onSessionReady, onClose }: IngestViewProps) {
   const queryClient = useQueryClient()
   const { hasPermission, requestPermission } = useCameraPermission()
@@ -82,6 +100,7 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
   const visionLanguageModel = useLLM({ model: VISION_LANGUAGE_MODEL })
   const [detections, setDetections] = useState<VisualDetection[]>([])
   const [status, setStatus] = useState('Waiting for real camera detections')
+  const [isScanning, setIsScanning] = useState(false)
   const processingKeysRef = useRef(new Set<string>())
   const recordsRef = useRef<VisualQaRecord[]>([])
   const recordsQuery = useQuery({
@@ -93,11 +112,12 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
       const { detection, displayName, subjectKey } = candidate
 
       setStatus(`Describing ${displayName}`)
-      const photo = await photoOutput.capturePhotoToFile(
-        { enableShutterSound: false, flashMode: 'off' },
-        {},
-      )
-      const photoUri = photo.filePath.startsWith('file://') ? photo.filePath : `file://${photo.filePath}`
+      const photoUri = detection.sourceImageUri
+
+      if (!photoUri) {
+        throw new Error('No source image available for detected subject.')
+      }
+
       const cropImageUri = await cropDetectionFromPhoto({
         detection,
         photoUri,
@@ -203,40 +223,65 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
     [addRecordMutation],
   )
 
-  const runDetectionOnFrame = detectionModel.runOnFrame
-  const frameOutput = useFrameOutput({
-    pixelFormat: 'rgb',
-    dropFramesWhileBusy: true,
-    onFrame: useCallback(
-      (frame: Frame) => {
-        'worklet'
+  async function scanFrame() {
+    if (!detectionModel.isReady || isScanning) {
+      return
+    }
 
-        try {
-          if (!runDetectionOnFrame) {
-            return
-          }
+    setIsScanning(true)
+    setStatus('Capturing frame')
 
-          const result = runDetectionOnFrame(frame, false, {
-            detectionThreshold: DETECTION_THRESHOLD,
-            iouThreshold: 0.45,
-          })
+    try {
+      const photo = await photoOutput.capturePhotoToFile(
+        { enableShutterSound: false, flashMode: 'off' },
+        {},
+      )
+      const photoUri = photo.filePath.startsWith('file://') ? photo.filePath : `file://${photo.filePath}`
+      console.info('[Visual QA] Captured photo for scan', { photoUri })
 
-          if (result) {
-            const normalized = result.map((detection, index) =>
-              normalizeDetection({ detection, frame, index, targetLabels: session.targetLabels }),
-            )
+      setStatus('Preparing captured frame')
+      const preparedPhoto = await preparePhotoForDetection(photoUri)
+      console.info('[Visual QA] Prepared detection image', {
+        uri: preparedPhoto.uri,
+        size: preparedPhoto.size,
+      })
 
-            scheduleOnRN(acceptDetections, normalized)
-          }
-        } finally {
-          frame.dispose()
-        }
-      },
-      [acceptDetections, runDetectionOnFrame, session.targetLabels],
-    ),
-  })
+      setStatus('Running YOLO detector')
+      const result = await detectionModel.forward(preparedPhoto.uri, {
+        detectionThreshold: DETECTION_THRESHOLD,
+        inputSize: 384,
+        iouThreshold: 0.45,
+      })
+      console.info('[Visual QA] YOLO detector result', { count: result.length })
+      const normalized = result.map((detection, index) =>
+        normalizeDetection({
+          detection: {
+            bbox: detection.bbox,
+            label: detection.label,
+            score: detection.score,
+          },
+          index,
+          photoSize: preparedPhoto.size,
+          photoUri: preparedPhoto.uri,
+          targetLabels: session.targetLabels,
+        }),
+      )
 
-  const modelStatus = detectionModel.isReady
+      setStatus(normalized.length ? `Found ${normalized.length} target detections` : 'No targets found')
+      acceptDetections(normalized)
+    } catch (error) {
+      const message = errorMessage(error)
+      console.error('[Visual QA] Could not scan current frame', error)
+      setStatus(`Could not scan current frame: ${message}`)
+    } finally {
+      setIsScanning(false)
+    }
+  }
+
+  const detectorError = detectionModel.error ? errorMessage(detectionModel.error) : null
+  const modelStatus = detectorError
+    ? `YOLO detector error: ${detectorError}`
+    : detectionModel.isReady
     ? `${status} · ${visionLanguageModel.isReady ? 'VLM crop descriptions' : 'loading VLM'}`
     : 'Loading YOLO detector'
 
@@ -262,7 +307,7 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
               device={device}
               isActive={session.status === 'ingesting'}
               orientationSource='device'
-              outputs={[photoOutput, frameOutput]}
+              outputs={[photoOutput]}
               style={{ bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 }}
             />
           ) : (
@@ -308,6 +353,10 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
               </Text>
             ))}
           </View>
+
+          <Button disabled={!detectionModel.isReady || isScanning} onPress={() => void scanFrame()}>
+            <ButtonText>{isScanning ? 'Scanning...' : 'Scan frame'}</ButtonText>
+          </Button>
 
           <Button className='mt-auto' onPress={() => void finishIngest()}>
             <ButtonText>Continue to QA</ButtonText>

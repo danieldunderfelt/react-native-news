@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
 
 import { SlideFrame, SlideKicker } from '@/components/presentation/slide-frame'
@@ -10,6 +11,7 @@ type NewsSlideProps = {
   bullets?: string[]
   links?: SourceLink[]
   align?: 'center' | 'start'
+  children?: ReactNode
 }
 
 export type SourceLink = {
@@ -25,6 +27,7 @@ export function NewsSlide({
   bullets = [],
   links = [],
   align = 'start',
+  children,
 }: NewsSlideProps) {
   return (
     <SlideFrame eyebrow={eyebrow} title={title} subtitle={subtitle} align={align}>
@@ -36,6 +39,7 @@ export function NewsSlide({
       ) : null}
 
       {links.length ? <SourceLinks links={links} centered={align === 'center'} /> : null}
+      {children}
     </SlideFrame>
   )
 }

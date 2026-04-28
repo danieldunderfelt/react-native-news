@@ -6,18 +6,32 @@ import { Button, ButtonText } from '@/components/ui/button'
 
 import { createSession } from './db'
 import { readableLabel } from './labels'
+import {
+  downloadVisualQaModels,
+  type ModelDownloadProgress,
+  type getVisualQaModelReadiness,
+} from './model-cache'
 import { visualQaQueryKeys } from './query'
 import type { VisualQaSession } from './types'
 
 type IndexViewProps = {
+  modelReadiness?: Awaited<ReturnType<typeof getVisualQaModelReadiness>>
+  modelsLoading: boolean
   sessions: VisualQaSession[]
   onCreateSession: (session: VisualQaSession) => void
   onOpenSession: (session: VisualQaSession) => void
 }
 
-export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexViewProps) {
+export function IndexView({
+  modelReadiness,
+  modelsLoading,
+  sessions,
+  onCreateSession,
+  onOpenSession,
+}: IndexViewProps) {
   const queryClient = useQueryClient()
   const [prompt, setPrompt] = useState('')
+  const [downloadProgress, setDownloadProgress] = useState<ModelDownloadProgress | null>(null)
   const createSessionMutation = useMutation({
     mutationFn: createSession,
     onSuccess: (session) => {
@@ -25,14 +39,36 @@ export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexVie
       onCreateSession(session)
     },
   })
+  const modelDownloadMutation = useMutation({
+    mutationFn: () =>
+      downloadVisualQaModels({
+        includeQaModel: false,
+        onProgress: setDownloadProgress,
+      }),
+    onSuccess: () => {
+      setDownloadProgress(null)
+      void queryClient.invalidateQueries({ queryKey: visualQaQueryKeys.modelReadiness })
+    },
+  })
+  const requiredModels = modelReadiness?.statuses.filter((asset) => asset.requiredForIngest) ?? []
+  const readyRequiredModels = requiredModels.filter((asset) => asset.exists).length
+  const modelsReady = Boolean(modelReadiness?.requiredReady)
+  const canStartSession = modelsReady && !createSessionMutation.isPending && !modelDownloadMutation.isPending
 
   function startSession() {
-    if (createSessionMutation.isPending) {
+    if (!canStartSession) {
       return
     }
 
     createSessionMutation.mutate(prompt)
   }
+
+  const progressLabel =
+    downloadProgress && downloadProgress.totalBytes > 0
+      ? `${downloadProgress.currentFile}: ${Math.round(
+          (downloadProgress.downloadedBytes / downloadProgress.totalBytes) * 100,
+        )}%`
+      : downloadProgress?.currentFile
 
   return (
     <View className='gap-8'>
@@ -77,6 +113,41 @@ export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexVie
           <Text className='text-sm font-bold uppercase tracking-[3px] text-accent-soft'>
             New visual scan
           </Text>
+          <View className='rounded-3xl border border-border-subtle bg-panel p-4'>
+            <Text className='text-lg font-bold text-ink'>
+              {modelsReady
+                ? 'Models ready'
+                : modelsLoading
+                  ? 'Checking models...'
+                  : `Models ready ${readyRequiredModels}/${requiredModels.length}`}
+            </Text>
+            <Text className='mt-2 text-sm leading-5 text-ink-muted'>
+              Large ExecuTorch models are downloaded into the app cache instead of bundled with
+              Metro.
+            </Text>
+            {progressLabel ? (
+              <Text className='mt-2 text-sm font-bold text-mint'>{progressLabel}</Text>
+            ) : null}
+            {modelDownloadMutation.error ? (
+              <Text className='mt-2 text-sm leading-5 text-accent-soft'>
+                {modelDownloadMutation.error instanceof Error
+                  ? modelDownloadMutation.error.message
+                  : 'Could not download models.'}
+              </Text>
+            ) : null}
+            <Button
+              className='mt-4'
+              disabled={modelDownloadMutation.isPending || modelsReady}
+              onPress={() => modelDownloadMutation.mutate()}>
+              <ButtonText>
+                {modelDownloadMutation.isPending
+                  ? 'Downloading models...'
+                  : modelsReady
+                    ? 'Ready for ingest'
+                    : 'Download ingest models'}
+              </ButtonText>
+            </Button>
+          </View>
           <Text className='text-lg leading-7 text-ink-muted'>
             Describe what to look for. The demo maps common words to COCO classes.
           </Text>
@@ -88,9 +159,13 @@ export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexVie
             placeholderTextColor='#80798e'
             value={prompt}
           />
-          <Button disabled={createSessionMutation.isPending} onPress={startSession}>
+          <Button disabled={!canStartSession} onPress={startSession}>
             <ButtonText>
-              {createSessionMutation.isPending ? 'Starting...' : 'Start visual scan'}
+              {createSessionMutation.isPending
+                ? 'Starting...'
+                : modelsReady
+                  ? 'Start visual scan'
+                  : 'Download models first'}
             </ButtonText>
           </Button>
         </View>

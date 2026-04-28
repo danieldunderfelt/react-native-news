@@ -32,6 +32,7 @@ export type VisualDetection = {
   bbox: BBox
   isTarget: boolean
   frameSize?: ImageSize
+  sourceImageUri?: string
 }
 
 export type VisualQaRecord = {

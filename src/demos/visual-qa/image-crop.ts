@@ -1,3 +1,4 @@
+import * as FileSystem from 'expo-file-system/legacy'
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 
 import type { BBox, ImageSize, VisualDetection } from './types'
@@ -52,4 +53,33 @@ export async function cropDetectionFromPhoto({
   )
 
   return result.uri
+}
+
+export async function preparePhotoForDetection(uri: string) {
+  const sourceInfo = await FileSystem.getInfoAsync(uri)
+
+  if (!sourceInfo.exists) {
+    throw new Error(`Captured photo does not exist: ${uri}`)
+  }
+
+  const image = await manipulateAsync(uri, [], {
+    compress: 0.95,
+    format: SaveFormat.JPEG,
+  })
+  const normalizedInfo = await FileSystem.getInfoAsync(image.uri)
+
+  if (!normalizedInfo.exists) {
+    throw new Error(`Normalized detection image does not exist: ${image.uri}`)
+  }
+
+  return {
+    uri: image.uri,
+    size: { width: image.width, height: image.height },
+  }
+}
+
+export async function getImageSize(uri: string): Promise<ImageSize> {
+  const image = await manipulateAsync(uri, [], { compress: 1, format: SaveFormat.JPEG })
+
+  return { width: image.width, height: image.height }
 }

@@ -17,3 +17,4 @@
 - `SlideFrame` provides the shared slide frame, typography, and navigation behavior for ordinary slides.
 - Slide navigation is intentionally constrained to the bottom edge and only moves within the current edition so slide content can remain interactive.
 - The default slide content area should support scrolling so slides can include more content.
+- The April 2026 Visual QA demo route is `src/app/april-2026/ai-visual-qa-demo.tsx`, with demo-specific code scoped to `src/demos/visual-qa`.

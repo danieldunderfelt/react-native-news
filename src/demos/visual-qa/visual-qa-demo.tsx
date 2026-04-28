@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { setupVisualQaDb, listSessions } from './db'
 import { IndexView } from './index-view'
 import { IngestView } from './ingest-view'
+import { getVisualQaModelReadiness } from './model-cache'
 import { QaView } from './qa-view'
 import { VisualQaQueryProvider, visualQaQueryKeys } from './query'
 import type { DemoMode, VisualQaSession } from './types'
@@ -27,6 +28,10 @@ function VisualQaDemoContent() {
       await setupVisualQaDb()
       return listSessions()
     },
+  })
+  const modelReadinessQuery = useQuery({
+    queryKey: visualQaQueryKeys.modelReadiness,
+    queryFn: getVisualQaModelReadiness,
   })
 
   function openIndex() {
@@ -68,6 +73,8 @@ function VisualQaDemoContent() {
 
   return (
     <IndexView
+      modelReadiness={modelReadinessQuery.data}
+      modelsLoading={modelReadinessQuery.isLoading}
       sessions={sessionsQuery.data ?? []}
       onCreateSession={(session) => {
         setActiveSession(session)
