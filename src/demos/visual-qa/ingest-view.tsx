@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Camera, useCameraDevice, useCameraPermission } from 'react-native-vision-camera'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
 import { describeSubject } from './ai'
-import { addRecord, updateSessionStatus } from './db'
+import { addRecord, listRecords, updateSessionStatus } from './db'
 import { addRecordDocument } from './rag'
 import { iou, readableLabel, subjectKeyFor } from './labels'
 import { MAX_RECORDS_PER_SESSION } from './models'
+import { visualQaQueryKeys } from './query'
 import type { SubjectCandidate, VisualDetection, VisualQaRecord, VisualQaSession } from './types'
 
 type IngestViewProps = {
@@ -34,14 +36,64 @@ const syntheticDetections: VisualDetection[] = [
   },
 ]
 
+const emptyRecords: VisualQaRecord[] = []
+
 export function IngestView({ session, onSessionReady, onClose }: IngestViewProps) {
+  const queryClient = useQueryClient()
   const { hasPermission, requestPermission } = useCameraPermission()
   const device = useCameraDevice('back')
   const [detections, setDetections] = useState<VisualDetection[]>([])
-  const [records, setRecords] = useState<VisualQaRecord[]>([])
   const [status, setStatus] = useState('Loading models')
   const processingKeysRef = useRef(new Set<string>())
   const recordsRef = useRef<VisualQaRecord[]>([])
+  const recordsQuery = useQuery({
+    queryKey: visualQaQueryKeys.records(session.id),
+    queryFn: () => listRecords(session.id),
+  })
+  const addRecordMutation = useMutation({
+    mutationFn: async (candidate: SubjectCandidate) => {
+      const { detection, displayName, subjectKey } = candidate
+
+      setStatus(`Describing ${displayName}`)
+      const description = await describeSubject(session, candidate)
+      const record = await addRecord({
+        sessionId: session.id,
+        ordinal: recordsRef.current.length + 1,
+        subjectKey,
+        label: detection.label,
+        displayName,
+        description,
+        confidence: detection.score,
+        bbox: detection.bbox,
+        tags: [detection.label, ...session.targetLabels],
+      })
+
+      try {
+        await addRecordDocument(session, record)
+      } catch {
+        setStatus(`Stored ${displayName}; embedding model is not ready yet`)
+      }
+
+      return { record, subjectKey }
+    },
+    onSuccess: async ({ record, subjectKey }) => {
+      const nextRecords = [...recordsRef.current, record]
+      recordsRef.current = nextRecords
+      queryClient.setQueryData(visualQaQueryKeys.records(session.id), nextRecords)
+      processingKeysRef.current.delete(subjectKey)
+      setStatus(`Stored ${record.displayName}`)
+
+      if (nextRecords.length >= MAX_RECORDS_PER_SESSION) {
+        await finishIngest()
+      }
+    },
+    onError: (_error, { subjectKey }) => {
+      processingKeysRef.current.delete(subjectKey)
+      setStatus('Could not store the latest subject')
+    },
+  })
+  const records = recordsQuery.data ?? emptyRecords
+
   useEffect(() => {
     if (!hasPermission) {
       void requestPermission()
@@ -85,38 +137,10 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
         const displayName = `${readableLabel(detection.label)} ${ordinal}`
         const candidate: SubjectCandidate = { detection, subjectKey, displayName, ordinal }
 
-        void (async () => {
-          setStatus(`Describing ${displayName}`)
-          const description = await describeSubject(session, candidate)
-          const record = await addRecord({
-            sessionId: session.id,
-            ordinal: recordsRef.current.length + 1,
-            subjectKey,
-            label: detection.label,
-            displayName,
-            description,
-            confidence: detection.score,
-            bbox: detection.bbox,
-            tags: [detection.label, ...session.targetLabels],
-          })
-
-          try {
-            await addRecordDocument(session, record)
-          } catch {
-            setStatus(`Stored ${displayName}; embedding model is not ready yet`)
-          }
-
-          setRecords((current) => [...current, record])
-          processingKeysRef.current.delete(subjectKey)
-          setStatus(`Stored ${displayName}`)
-
-          if (recordsRef.current.length + 1 >= MAX_RECORDS_PER_SESSION) {
-            await finishIngest()
-          }
-        })()
+        addRecordMutation.mutate(candidate)
       }
     },
-    [finishIngest, session],
+    [addRecordMutation],
   )
 
   useEffect(() => {

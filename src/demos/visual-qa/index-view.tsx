@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
 import { createSession } from './db'
 import { readableLabel } from './labels'
+import { visualQaQueryKeys } from './query'
 import type { VisualQaSession } from './types'
 
 type IndexViewProps = {
@@ -14,18 +16,22 @@ type IndexViewProps = {
 }
 
 export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexViewProps) {
+  const queryClient = useQueryClient()
   const [prompt, setPrompt] = useState('')
-  const [isCreating, setIsCreating] = useState(false)
+  const createSessionMutation = useMutation({
+    mutationFn: createSession,
+    onSuccess: (session) => {
+      void queryClient.invalidateQueries({ queryKey: visualQaQueryKeys.sessions })
+      onCreateSession(session)
+    },
+  })
 
-  async function startSession() {
-    if (isCreating) {
+  function startSession() {
+    if (createSessionMutation.isPending) {
       return
     }
 
-    setIsCreating(true)
-    const session = await createSession(prompt)
-    setIsCreating(false)
-    onCreateSession(session)
+    createSessionMutation.mutate(prompt)
   }
 
   return (
@@ -82,8 +88,10 @@ export function IndexView({ sessions, onCreateSession, onOpenSession }: IndexVie
             placeholderTextColor='#80798e'
             value={prompt}
           />
-          <Button disabled={isCreating} onPress={() => void startSession()}>
-            <ButtonText>{isCreating ? 'Starting...' : 'Start visual scan'}</ButtonText>
+          <Button disabled={createSessionMutation.isPending} onPress={startSession}>
+            <ButtonText>
+              {createSessionMutation.isPending ? 'Starting...' : 'Start visual scan'}
+            </ButtonText>
           </Button>
         </View>
       </View>

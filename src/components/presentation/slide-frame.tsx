@@ -17,6 +17,7 @@ type SlideFrameProps = PropsWithChildren<{
   title?: string
   subtitle?: string
   align?: 'center' | 'start'
+  scrollable?: boolean
 }>
 
 export function SlideFrame({
@@ -24,6 +25,7 @@ export function SlideFrame({
   title,
   subtitle,
   align = 'start',
+  scrollable = true,
   children,
 }: SlideFrameProps) {
   const pathname = usePathname()
@@ -86,34 +88,64 @@ export function SlideFrame({
               'flex-1 overflow-hidden rounded-[36px] border border-border-subtle bg-panel shadow-2xl',
               align === 'center' && 'items-center',
             )}>
-            <StyledScrollView
-              className='flex-1 self-stretch'
-              contentContainerClassName={cn(
-                'grow p-14',
-                align === 'center' && 'items-center justify-center',
-              )}>
-              {title ? (
-                <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
-                  <Text
-                    className={cn(
-                      'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
-                      align === 'center' && 'text-center',
-                    )}>
-                    {title}
-                  </Text>
-                  {subtitle ? (
+            {scrollable ? (
+              <StyledScrollView
+                className='flex-1 self-stretch'
+                contentContainerClassName={cn(
+                  'grow p-14',
+                  align === 'center' && 'items-center justify-center',
+                )}>
+                {title ? (
+                  <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
                     <Text
                       className={cn(
-                        'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
+                        'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
                         align === 'center' && 'text-center',
                       )}>
-                      {subtitle}
+                      {title}
                     </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              {children}
-            </StyledScrollView>
+                    {subtitle ? (
+                      <Text
+                        className={cn(
+                          'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
+                          align === 'center' && 'text-center',
+                        )}>
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+                {children}
+              </StyledScrollView>
+            ) : (
+              <View
+                className={cn(
+                  'flex-1 self-stretch p-14',
+                  align === 'center' && 'items-center justify-center',
+                )}>
+                {title ? (
+                  <View className={cn('mb-8 max-w-[960px]', align === 'center' && 'items-center')}>
+                    <Text
+                      className={cn(
+                        'text-[60px] font-black leading-[70px] tracking-[-2px] text-ink',
+                        align === 'center' && 'text-center',
+                      )}>
+                      {title}
+                    </Text>
+                    {subtitle ? (
+                      <Text
+                        className={cn(
+                          'mt-5 max-w-[760px] text-2xl leading-9 text-ink-muted',
+                          align === 'center' && 'text-center',
+                        )}>
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+                {children}
+              </View>
+            )}
           </View>
         </View>
         <GestureDetector gesture={panGesture}>

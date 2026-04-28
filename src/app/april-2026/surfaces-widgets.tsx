@@ -3,7 +3,6 @@ import { NewsSlide } from '@/components/presentation/news-slide'
 const bullets = [
   'expo-widgets: iOS widgets and Live Activities through Expo UI',
   'Voltra: React components for iOS and Android widget-style surfaces',
-  'Both reduce native extension ceremony',
   'Treat expo-widgets as alpha and iOS-focused today',
 ]
 
