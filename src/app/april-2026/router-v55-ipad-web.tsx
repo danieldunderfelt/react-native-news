@@ -3,7 +3,7 @@ import { NewsSlide } from '@/components/presentation/news-slide'
 const bullets = [
   'Experimental SplitView support for iPad-style layouts',
   'Native toolbars and Liquid Glass on iOS',
-  'Experimental SSR and data loaders',
+  'Experimental SSR and data loaders for web',
   'expo-server enables server-side actions',
 ]
 

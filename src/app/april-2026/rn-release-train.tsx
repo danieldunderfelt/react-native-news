@@ -4,7 +4,7 @@ const bullets = [
   '0.83, Dec 2025: React 19.2 and RN DevTools Network + Performance',
   '0.84, Feb 2026: Hermes V1 default and precompiled iOS binaries',
   '0.85, Apr 2026: shared animation backend for Animated and Reanimated',
-  'SDK 55 ships RN 0.83; RN 0.85 is the next Expo SDK story',
+  'SDK 55 ships RN 0.83; RN 0.85 is the next Expo SDK',
 ]
 
 const links = [

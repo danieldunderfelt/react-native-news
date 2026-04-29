@@ -20,7 +20,7 @@ export default function ToolingTeamWorkflowsSlide() {
     <NewsSlide
       eyebrow='Tooling'
       title='Tooling For Teams'
-      subtitle='Not everything is AI. Some of the progress is plain workflow maturity.'
+      subtitle='The workflow for teams is maturing.'
       kicker='Team workflows'
       bullets={bullets}
       links={links}

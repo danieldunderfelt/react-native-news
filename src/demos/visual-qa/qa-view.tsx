@@ -1,17 +1,18 @@
 import { useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
 import { withUniwind } from 'uniwind'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
-import { answerQuestion } from './ai'
+import { answerQuestion, createRetrievalQuery } from './ai'
 import { addMessage, listMessages, listRecords } from './db'
 import { retrieveQuestionContext } from './rag'
 import { visualQaQueryKeys } from './query'
 import type { RetrievalHit, VisualQaSession } from './types'
 
 const StyledScrollView = withUniwind(ScrollView)
+const StyledKeyboardAvoidingView = withUniwind(KeyboardAvoidingView)
 
 type QaViewProps = {
   session: VisualQaSession
@@ -21,7 +22,7 @@ type QaViewProps = {
 export function QaView({ session, onClose }: QaViewProps) {
   const queryClient = useQueryClient()
   const [hits, setHits] = useState<RetrievalHit[]>([])
-  const [question, setQuestion] = useState('What did you notice?')
+  const [question, setQuestion] = useState('')
   const messagesQuery = useQuery({
     queryKey: visualQaQueryKeys.messages(session.id),
     queryFn: () => listMessages(session.id),
@@ -34,7 +35,8 @@ export function QaView({ session, onClose }: QaViewProps) {
     mutationFn: async (content: string) => {
       const existingMessages = messagesQuery.data ?? []
       const userMessage = await addMessage(session.id, 'user', content)
-      const retrieval = await retrieveQuestionContext(session, content)
+      const searchQuery = await createRetrievalQuery(content)
+      const retrieval = await retrieveQuestionContext(session, searchQuery)
       const answer = await answerQuestion({
         session,
         messages: [...existingMessages, userMessage],
@@ -74,7 +76,10 @@ export function QaView({ session, onClose }: QaViewProps) {
   }
 
   return (
-    <View className='relative flex-1 gap-6 pb-0'>
+    <StyledKeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className='flex-1 gap-6 relative'
+      keyboardVerticalOffset={100}>
       <View className='flex-row items-center justify-between'>
         <View>
           <Text className='text-lg font-bold uppercase tracking-[3px] text-mint'>Visual QA</Text>
@@ -91,7 +96,7 @@ export function QaView({ session, onClose }: QaViewProps) {
       <View className='min-h-0 flex-1 flex-row gap-12'>
         <StyledScrollView
           className='min-h-0 flex-1 gap-5 rounded-[28px] overflow-hidden'
-          contentContainerClassName='gap-8 pb-16'
+          contentContainerClassName='gap-8 pb-6'
           showsVerticalScrollIndicator={false}>
           {messages.length ? (
             messages.map((message) => (
@@ -122,13 +127,13 @@ export function QaView({ session, onClose }: QaViewProps) {
             ))
           ) : (
             <Text className='max-w-[640px] text-2xl leading-9 text-ink-muted'>
-              Try "list all people", "is there a laptop?", "where is the red shirt?", or "how
-              many people with red shirts are there?"
+              Try "list all people", "is there a laptop?", "where is the red shirt?", or "how many
+              people with red shirts are there?"
             </Text>
           )}
         </StyledScrollView>
 
-        <View className='min-h-0 w-80 gap-3 pb-16'>
+        <View className='min-h-0 w-80 gap-3'>
           <Text className='text-sm font-bold uppercase tracking-[3px] text-accent-soft'>
             Retrieved context
           </Text>
@@ -143,14 +148,14 @@ export function QaView({ session, onClose }: QaViewProps) {
             ))
           ) : (
             <Text className='text-lg leading-7 text-ink-muted'>
-              Nearest vector hits appear here after each question. The answer also uses bounded
-              SQLite searches for lists, counts, yes/no, and location questions.
+              Nearest vector hits appear here after each question. The model rewrites your question
+              into one semantic search query, then answers from those retrieved records.
             </Text>
           )}
         </View>
       </View>
 
-      <View className='absolute -bottom-4 left-0 right-0 flex-row items-center gap-3'>
+      <View className='flex-row items-center gap-3 pb-2'>
         <TextInput
           className='min-h-14 flex-1 rounded-full border border-border-subtle bg-panel-soft px-5 text-xl text-ink'
           onChangeText={setQuestion}
@@ -163,6 +168,6 @@ export function QaView({ session, onClose }: QaViewProps) {
           <ButtonText>{isThinking ? 'Thinking...' : 'Ask'}</ButtonText>
         </Button>
       </View>
-    </View>
+    </StyledKeyboardAvoidingView>
   )
 }

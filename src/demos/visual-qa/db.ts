@@ -193,6 +193,15 @@ export async function createSession(prompt: string) {
   return session
 }
 
+export async function deleteSession(sessionId: string) {
+  await setupVisualQaDb()
+  await db.transaction(async (tx) => {
+    await tx.execute('DELETE FROM messages WHERE session_id = ?', [sessionId])
+    await tx.execute('DELETE FROM records WHERE session_id = ?', [sessionId])
+    await tx.execute('DELETE FROM sessions WHERE id = ?', [sessionId])
+  })
+}
+
 export async function updateSessionStatus(sessionId: string, status: VisualQaSession['status']) {
   await setupVisualQaDb()
   await db.execute('UPDATE sessions SET status = ? WHERE id = ?', [status, sessionId])

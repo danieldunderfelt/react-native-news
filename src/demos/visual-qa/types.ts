@@ -68,12 +68,8 @@ export type RetrievalHit = {
   label?: string
 }
 
-export type StructuredQueryKind = 'general' | 'list' | 'exists' | 'where' | 'count'
-
 export type RetrievalContext = {
-  questionKind: StructuredQueryKind
-  structuredSummary: string
-  structuredRecords: VisualQaRecord[]
+  searchQuery: string
   vectorHits: RetrievalHit[]
   evidenceRecords: VisualQaRecord[]
 }

@@ -3,7 +3,7 @@ import { NewsSlide } from '@/components/presentation/news-slide'
 const bullets = [
   'react-native-ease: lightweight declarative animations',
   'react-native-nano-icons: build-time icon fonts from SVG',
-  'True Sheet 3.9: side sheets for tablets and iPad',
+  'True Sheet 3.9: native sheets',
   'react-native-teleport: portals and native view re-parenting',
 ]
 

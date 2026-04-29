@@ -4,7 +4,7 @@ const bullets = [
   'Legend List for high-performance lists',
   'Nitro-powered SVG parsing',
   'React Native Boost for conservative build-time optimizations',
-  'Unistyles 3 selective updates show styling can also be performance work',
+  'Unistyles 3 for highly performant styling',
 ]
 
 const links = [

@@ -7,11 +7,11 @@ import {
   usePhotoOutput,
 } from 'react-native-vision-camera'
 import { type Message, useLLM, useObjectDetection } from 'react-native-executorch'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
-import { describeSubject, descriptionPrompt } from './ai'
+import { SUBJECT_DESCRIPTION_SYSTEM_PROMPT, describeSubject, descriptionPrompt } from './ai'
 import { addRecord, listRecords, updateSessionStatus } from './db'
 import { cropDetectionFromPhoto, preparePhotoForDetection } from './image-crop'
 import { addRecordDocument } from './rag'
@@ -33,6 +33,27 @@ type DetectedObject = {
   bbox: BBox
   label: string
   score: number
+}
+
+type QueueProgress = {
+  activeName: string | null
+  pending: number
+}
+
+function mergeRecords(current: VisualQaRecord[], incoming: VisualQaRecord[]) {
+  const merged = [...current]
+  const seen = new Set(current.map((record) => record.id))
+
+  for (const record of incoming) {
+    if (seen.has(record.id)) {
+      continue
+    }
+
+    seen.add(record.id)
+    merged.push(record)
+  }
+
+  return merged.sort((a, b) => a.ordinal - b.ordinal)
 }
 
 function detectionId(detection: DetectedObject, index: number) {
@@ -101,30 +122,80 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
   const [detections, setDetections] = useState<VisualDetection[]>([])
   const [status, setStatus] = useState('Waiting for real camera detections')
   const [isScanning, setIsScanning] = useState(false)
+  const [isFinishing, setIsFinishing] = useState(false)
+  const [queueProgress, setQueueProgress] = useState<QueueProgress>({ activeName: null, pending: 0 })
   const processingKeysRef = useRef(new Set<string>())
+  const queuedSubjectsRef = useRef<SubjectCandidate[]>([])
+  const activeSubjectRef = useRef<SubjectCandidate | null>(null)
+  const queueDrainResolversRef = useRef<Array<() => void>>([])
+  const isProcessingQueueRef = useRef(false)
   const recordsRef = useRef<VisualQaRecord[]>([])
   const recordsQuery = useQuery({
     queryKey: visualQaQueryKeys.records(session.id),
     queryFn: () => listRecords(session.id),
   })
-  const addRecordMutation = useMutation({
-    mutationFn: async (candidate: SubjectCandidate) => {
-      const { detection, displayName, subjectKey } = candidate
+  const records = recordsQuery.data ?? emptyRecords
 
-      setStatus(`Describing ${displayName}`)
+  useEffect(() => {
+    if (!hasPermission) {
+      void requestPermission()
+    }
+  }, [hasPermission, requestPermission])
+
+  useEffect(() => {
+    recordsRef.current = mergeRecords(recordsRef.current, records)
+  }, [records])
+
+  const refreshQueueProgress = useCallback(() => {
+    setQueueProgress((progress) => ({
+      activeName: progress.activeName,
+      pending: queuedSubjectsRef.current.length,
+    }))
+  }, [])
+
+  const resolveQueueDrain = useCallback(() => {
+    if (isProcessingQueueRef.current || queuedSubjectsRef.current.length) {
+      return
+    }
+
+    const resolvers = queueDrainResolversRef.current
+    queueDrainResolversRef.current = []
+    resolvers.forEach((resolve) => resolve())
+  }, [])
+
+  const waitForSubjectQueue = useCallback(() => {
+    if (!isProcessingQueueRef.current && !queuedSubjectsRef.current.length) {
+      return Promise.resolve()
+    }
+
+    return new Promise<void>((resolve) => {
+      queueDrainResolversRef.current.push(resolve)
+    })
+  }, [])
+
+  const storeSubject = useCallback(
+    async (candidate: SubjectCandidate) => {
+      const { detection, displayName, subjectKey } = candidate
       const photoUri = detection.sourceImageUri
 
       if (!photoUri) {
         throw new Error('No source image available for detected subject.')
       }
 
+      setStatus(`Cropping ${displayName}`)
       const cropImageUri = await cropDetectionFromPhoto({
         detection,
         photoUri,
       })
       const cropCandidate = { ...candidate, cropImageUri }
+
+      setStatus(`Describing ${displayName}`)
       const description = visionLanguageModel.isReady
         ? await visionLanguageModel.generate([
+            {
+              role: 'system',
+              content: SUBJECT_DESCRIPTION_SYSTEM_PROMPT,
+            },
             {
               role: 'user',
               content: descriptionPrompt(session, cropCandidate),
@@ -143,6 +214,11 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
         bbox: detection.bbox,
         tags: [detection.label, ...session.targetLabels],
       })
+      const nextRecords = mergeRecords(recordsRef.current, [record])
+      recordsRef.current = nextRecords
+      queryClient.setQueryData<VisualQaRecord[]>(visualQaQueryKeys.records(session.id), (current = []) =>
+        mergeRecords(current, [record]),
+      )
 
       try {
         await addRecordDocument(session, record)
@@ -150,77 +226,119 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
         setStatus(`Stored ${displayName}; embedding model is not ready yet`)
       }
 
-      return { record, subjectKey }
-    },
-    onSuccess: async ({ record, subjectKey }) => {
-      const nextRecords = [...recordsRef.current, record]
-      recordsRef.current = nextRecords
-      queryClient.setQueryData(visualQaQueryKeys.records(session.id), nextRecords)
-      processingKeysRef.current.delete(subjectKey)
       setStatus(`Stored ${record.displayName}`)
+    },
+    [queryClient, session, visionLanguageModel],
+  )
 
-      if (nextRecords.length >= MAX_RECORDS_PER_SESSION) {
-        await finishIngest()
+  const processNextQueuedSubject = useCallback(async (): Promise<void> => {
+    if (!queuedSubjectsRef.current.length || recordsRef.current.length >= MAX_RECORDS_PER_SESSION) {
+      if (recordsRef.current.length >= MAX_RECORDS_PER_SESSION) {
+        queuedSubjectsRef.current.forEach((candidate) => {
+          processingKeysRef.current.delete(candidate.subjectKey)
+        })
+        queuedSubjectsRef.current = []
       }
-    },
-    onError: (error, { subjectKey }) => {
-      processingKeysRef.current.delete(subjectKey)
-      setStatus(error instanceof Error ? error.message : 'Could not store the latest subject')
-    },
-  })
-  const records = recordsQuery.data ?? emptyRecords
 
-  useEffect(() => {
-    if (!hasPermission) {
-      void requestPermission()
+      setQueueProgress({ activeName: null, pending: queuedSubjectsRef.current.length })
+      return
     }
-  }, [hasPermission, requestPermission])
 
-  useEffect(() => {
-    recordsRef.current = records
-  }, [records])
+    const candidate = queuedSubjectsRef.current.shift()
+
+    if (!candidate) {
+      setQueueProgress({ activeName: null, pending: queuedSubjectsRef.current.length })
+      return
+    }
+
+    activeSubjectRef.current = candidate
+    setQueueProgress({ activeName: candidate.displayName, pending: queuedSubjectsRef.current.length })
+
+    try {
+      await storeSubject(candidate)
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : `Could not store ${candidate.displayName}`)
+    } finally {
+      activeSubjectRef.current = null
+      processingKeysRef.current.delete(candidate.subjectKey)
+      setQueueProgress({ activeName: null, pending: queuedSubjectsRef.current.length })
+    }
+
+    return processNextQueuedSubject()
+  }, [storeSubject])
+
+  const processSubjectQueue = useCallback(async () => {
+    if (isProcessingQueueRef.current) {
+      return
+    }
+
+    isProcessingQueueRef.current = true
+
+    try {
+      await processNextQueuedSubject()
+    } finally {
+      isProcessingQueueRef.current = false
+      setQueueProgress({ activeName: null, pending: queuedSubjectsRef.current.length })
+      resolveQueueDrain()
+    }
+  }, [processNextQueuedSubject, resolveQueueDrain])
 
   const finishIngest = useCallback(async () => {
+    setIsFinishing(true)
+    setStatus('Finishing subject descriptions')
+    await waitForSubjectQueue()
     await updateSessionStatus(session.id, 'ready')
     onSessionReady({ ...session, status: 'ready', recordCount: recordsRef.current.length })
-  }, [onSessionReady, session])
+  }, [onSessionReady, session, waitForSubjectQueue])
 
   const acceptDetections = useCallback(
     (nextDetections: VisualDetection[]) => {
       setDetections(nextDetections)
 
-      if (addRecordMutation.isPending) {
-        return
-      }
-
       for (const detection of nextDetections) {
-        if (!detection.isTarget || recordsRef.current.length >= MAX_RECORDS_PER_SESSION) {
+        const knownSubjectCount = recordsRef.current.length + processingKeysRef.current.size
+
+        if (!detection.isTarget || knownSubjectCount >= MAX_RECORDS_PER_SESSION) {
           continue
         }
 
+        const sourceKey = detection.sourceImageUri ?? detection.id
+        const subjectKey = subjectKeyFor(detection.label, detection.bbox, sourceKey)
         const overlapsExisting = recordsRef.current.some(
-          (record) => record.label === detection.label && iou(record.bbox, detection.bbox) > 0.55,
+          (record) =>
+            record.subjectKey.startsWith(`${sourceKey}:`) &&
+            record.label === detection.label &&
+            iou(record.bbox, detection.bbox) > 0.55,
         )
 
         if (overlapsExisting) {
           continue
         }
 
-        const subjectKey = subjectKeyFor(detection.label, detection.bbox)
-
         if (processingKeysRef.current.has(subjectKey)) {
           continue
         }
 
         processingKeysRef.current.add(subjectKey)
-        const ordinal = recordsRef.current.filter((record) => record.label === detection.label).length + 1
+        const queuedSameLabelCount = queuedSubjectsRef.current.filter(
+          (candidate) => candidate.detection.label === detection.label,
+        ).length
+        const activeSameLabelCount = activeSubjectRef.current?.detection.label === detection.label ? 1 : 0
+        const ordinal =
+          recordsRef.current.filter((record) => record.label === detection.label).length +
+          queuedSameLabelCount +
+          activeSameLabelCount +
+          1
         const displayName = `${readableLabel(detection.label)} ${ordinal}`
         const candidate: SubjectCandidate = { detection, subjectKey, displayName, ordinal }
 
-        addRecordMutation.mutate(candidate)
+        queuedSubjectsRef.current.push(candidate)
       }
+
+      refreshQueueProgress()
+      void processSubjectQueue()
     },
-    [addRecordMutation],
+    [processSubjectQueue, refreshQueueProgress],
   )
 
   async function scanFrame() {
@@ -282,8 +400,15 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
   const modelStatus = detectorError
     ? `YOLO detector error: ${detectorError}`
     : detectionModel.isReady
-    ? `${status} · ${visionLanguageModel.isReady ? 'VLM crop descriptions' : 'loading VLM'}`
+    ? `${status} · ${visionLanguageModel.isReady ? 'VLM crop descriptions' : 'loading VLM'}${
+        queueProgress.activeName || queueProgress.pending
+          ? ` · ${queueProgress.activeName ? `processing ${queueProgress.activeName}` : 'queue idle'}${
+              queueProgress.pending ? `, ${queueProgress.pending} queued` : ''
+            }`
+          : ''
+      }`
     : 'Loading YOLO detector'
+  const hasQueuedSubjects = Boolean(queueProgress.activeName || queueProgress.pending)
 
   return (
     <View className='gap-5'>
@@ -354,12 +479,18 @@ export function IngestView({ session, onSessionReady, onClose }: IngestViewProps
             ))}
           </View>
 
-          <Button disabled={!detectionModel.isReady || isScanning} onPress={() => void scanFrame()}>
+          <Button disabled={!detectionModel.isReady || isScanning || isFinishing} onPress={() => void scanFrame()}>
             <ButtonText>{isScanning ? 'Scanning...' : 'Scan frame'}</ButtonText>
           </Button>
 
-          <Button className='mt-auto' onPress={() => void finishIngest()}>
-            <ButtonText>Continue to QA</ButtonText>
+          <Button className='mt-auto' disabled={isFinishing} onPress={() => void finishIngest()}>
+            <ButtonText>
+              {isFinishing
+                ? hasQueuedSubjects
+                  ? 'Finishing descriptions...'
+                  : 'Opening QA...'
+                : 'Continue to QA'}
+            </ButtonText>
           </Button>
         </View>
       </View>

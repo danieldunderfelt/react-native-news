@@ -1,8 +1,7 @@
 import { NewsSlide } from '@/components/presentation/news-slide'
 
 const bullets = [
-  'Split documents into chunks',
-  'Embed chunks locally',
+  'Embed documents into vectors',
   'Store vectors in SQLite / op-sqlite',
   'Retrieve context and generate with a local or trusted model',
 ]

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { Button, ButtonText } from '@/components/ui/button'
 
-import { createSession } from './db'
+import { createSession, deleteSession } from './db'
 import { readableLabel } from './labels'
 import {
   downloadVisualQaModels,
@@ -37,6 +37,14 @@ export function IndexView({
     onSuccess: (session) => {
       void queryClient.invalidateQueries({ queryKey: visualQaQueryKeys.sessions })
       onCreateSession(session)
+    },
+  })
+  const deleteSessionMutation = useMutation({
+    mutationFn: deleteSession,
+    onSuccess: (_result, sessionId) => {
+      queryClient.removeQueries({ queryKey: visualQaQueryKeys.records(sessionId) })
+      queryClient.removeQueries({ queryKey: visualQaQueryKeys.messages(sessionId) })
+      void queryClient.invalidateQueries({ queryKey: visualQaQueryKeys.sessions })
     },
   })
   const modelDownloadMutation = useMutation({
@@ -91,16 +99,28 @@ export function IndexView({
 
           {sessions.length ? (
             sessions.map((session) => (
-              <Pressable
+              <View
                 key={session.id}
-                className='rounded-3xl border border-border-subtle bg-panel px-5 py-4'
-                onPress={() => onOpenSession({ ...session, status: 'ready' })}>
-                <Text className='text-xl font-bold text-ink'>{session.title}</Text>
-                <Text className='mt-1 text-sm leading-5 text-ink-muted'>
-                  {session.recordCount} records ·{' '}
-                  {session.targetLabels.map(readableLabel).join(', ')}
-                </Text>
-              </Pressable>
+                className='flex-row items-center gap-3 rounded-3xl border border-border-subtle bg-panel px-5 py-4'>
+                <Pressable
+                  className='min-w-0 flex-1'
+                  onPress={() => onOpenSession({ ...session, status: 'ready' })}>
+                  <Text className='text-xl font-bold text-ink'>{session.title}</Text>
+                  <Text className='mt-1 text-sm leading-5 text-ink-muted'>
+                    {session.recordCount} records ·{' '}
+                    {session.targetLabels.map(readableLabel).join(', ')}
+                  </Text>
+                </Pressable>
+                <Button
+                  className='border-accent-soft px-4 py-2'
+                  disabled={deleteSessionMutation.isPending}
+                  variant='ghost'
+                  onPress={() => deleteSessionMutation.mutate(session.id)}>
+                  <ButtonText className='text-accent-soft' variant='ghost'>
+                    Delete
+                  </ButtonText>
+                </Button>
+              </View>
             ))
           ) : (
             <Text className='rounded-3xl border border-border-subtle bg-panel px-5 py-4 text-lg leading-7 text-ink-muted'>

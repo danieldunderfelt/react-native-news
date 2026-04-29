@@ -46,11 +46,17 @@ export function readableLabel(label: string) {
     .join(' ')
 }
 
-export function subjectKeyFor(label: string, bbox: { x1: number; y1: number; x2: number; y2: number }) {
+export function subjectKeyFor(
+  label: string,
+  bbox: { x1: number; y1: number; x2: number; y2: number },
+  sourceKey: string,
+) {
   const centerX = Math.round(((bbox.x1 + bbox.x2) / 2) * 10) / 10
   const centerY = Math.round(((bbox.y1 + bbox.y2) / 2) * 10) / 10
+  const width = Math.round((bbox.x2 - bbox.x1) * 10) / 10
+  const height = Math.round((bbox.y2 - bbox.y1) * 10) / 10
 
-  return `${label}:${Math.round(centerX / 48)}:${Math.round(centerY / 48)}`
+  return `${sourceKey}:${label}:${Math.round(centerX / 24)}:${Math.round(centerY / 24)}:${Math.round(width / 24)}:${Math.round(height / 24)}`
 }
 
 export function iou(
